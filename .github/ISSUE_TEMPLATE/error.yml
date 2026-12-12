@@ -1,0 +1,43 @@
+name: Error
+description: Algo no funciona como se espera
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **No pegues** certificados, claves privadas, tokens, tu `.env` ni tu CUIT. Los mensajes de error pueden traer tu CUIT: revisalos antes de pegarlos.
+  - type: input
+    id: version
+    attributes:
+      label: Versión
+      description: Salida de `go list -m github.com/ramiidv/arca-sdks-go`.
+    validations:
+      required: true
+  - type: input
+    id: paquete
+    attributes:
+      label: Paquete
+      description: Por ejemplo, facturacion o padron.
+    validations:
+      required: true
+  - type: dropdown
+    id: entorno
+    attributes:
+      label: Entorno de ARCA
+      options: [Homologación, Producción, No aplica]
+    validations:
+      required: true
+  - type: textarea
+    id: que-paso
+    attributes:
+      label: Qué pasó
+      description: Qué hiciste, qué esperabas y qué obtuviste. Si podés, un fragmento de código que lo reproduzca.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacidad
+    attributes:
+      label: Privacidad
+      options:
+        - label: Revisé que el issue no tenga mi CUIT, mi certificado, mi clave ni tokens.
+          required: true

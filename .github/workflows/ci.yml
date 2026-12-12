@@ -1,0 +1,146 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: test (Go ${{ matrix.go }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # Las dos versiones de Go con soporte; la primera es la mínima de go.mod.
+        go: ["1.26.x", "1.27.x"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ matrix.go }}
+          cache-dependency-path: |
+            go.mod
+            tools/go.sum
+      - name: gofmt
+        run: |
+          sin_formato=$(gofmt -l .)
+          if [ -n "$sin_formato" ]; then
+            echo "Archivos sin gofmt:"; echo "$sin_formato"; exit 1
+          fi
+      - name: go mod tidy
+        run: |
+          go mod tidy -diff
+          (cd tools && go mod tidy -diff)
+      - run: go vet ./...
+      - run: go vet -tags integration ./...
+      - run: go test -race -covermode=atomic -coverprofile=coverage.out ./...
+      - name: Cobertura
+        run: go tool cover -func=coverage.out | tail -n 1
+
+  lint:
+    name: golangci-lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: |
+            go.mod
+            tools/go.sum
+      - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.16.0
+
+  govulncheck:
+    name: govulncheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: |
+            go.mod
+            tools/go.sum
+      - run: go tool -modfile=tools/go.mod govulncheck ./...
+
+  # Informativo hasta la v1: muestra los cambios de API respecto del último tag
+  # y no bloquea. Sin tags, no hay contra qué comparar.
+  apidiff:
+    name: apidiff (informativo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: |
+            go.mod
+            tools/go.sum
+      - name: apidiff contra el último tag
+        run: |
+          base=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+          if [ -z "$base" ]; then
+            echo "Sin tags: no hay contra qué comparar." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          go build -modfile=tools/go.mod -o "$RUNNER_TEMP/bin/" golang.org/x/exp/cmd/apidiff
+          apidiff="$RUNNER_TEMP/bin/apidiff"
+          mod=$(go list -m)
+          git worktree add -q "$RUNNER_TEMP/base" "$base"
+          (cd "$RUNNER_TEMP/base" && "$apidiff" -m -w "$RUNNER_TEMP/base.exp" "$mod")
+          "$apidiff" -m -w "$RUNNER_TEMP/actual.exp" "$mod"
+          {
+            echo "### Cambios de API respecto de $base"
+            echo '```'
+            "$apidiff" -m "$RUNNER_TEMP/base.exp" "$RUNNER_TEMP/actual.exp" 2>/dev/null
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  secretos:
+    name: secretos (kingfisher)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # kingfisher no tiene una acción oficial: se usa su imagen fijada por
+      # digest (2.22.0), sin red, sin validar los hallazgos contra los proveedores.
+      - name: kingfisher (historia completa)
+        run: |
+          docker run --rm --network none -v "$GITHUB_WORKSPACE":/src:ro \
+            ghcr.io/mongodb/kingfisher@sha256:85e2b024e3ba7b6d7fe09ea912d4d41a74420cdc486afb870d04de33e5ad7285 \
+            scan /src --no-validate --no-update-check --redact

@@ -1,0 +1,38 @@
+# Dependabot: como mucho un PR por ecosistema por mes.
+# - gomod (módulo principal y tools/): minor y patch de todas las dependencias
+#   en un solo PR. Las major no se proponen (se hacen a mano). Las
+#   actualizaciones de seguridad llegan agrupadas en un solo PR.
+# - GitHub Actions (fijadas por SHA, con la versión en el comentario): todas juntas.
+# - cooldown: una versión recién publicada se propone recién a los 7 días, para
+#   no tomar un release comprometido antes de que lo retiren.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directories: ["/", "/tools"]
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 2
+    groups:
+      dependencias:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+      seguridad:
+        applies-to: security-updates
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 1
+    groups:
+      actions:
+        patterns: ["*"]
