@@ -34,15 +34,16 @@ func reglas() map[string]regla {
 		"":                     {},
 		"common":               {},
 		"internal/xmlutil":     {imports: []string{"common"}},
-		"internal/soap":        {imports: []string{"common", "internal/xmlutil"}},
+		"internal/endpoint":    {imports: []string{"common"}},
+		"internal/soap":        {imports: []string{"common", "internal/xmlutil", "internal/endpoint"}},
 		"internal/schema":      {imports: []string{"common", "internal/xmlutil"}},
 		"internal/xsdcontract": {imports: []string{"common", "internal/xmlutil", "internal/schema"}},
 		"wsaa": {
-			imports: []string{"common", "internal/xmlutil", "internal/soap"},
+			imports: []string{"common", "internal/xmlutil", "internal/endpoint", "internal/soap"},
 			tests:   []string{"arcatest"},
 		},
 		"arca": {
-			imports: []string{"common", "internal/xmlutil", "internal/soap", "wsaa"},
+			imports: []string{"common", "internal/xmlutil", "internal/endpoint", "internal/soap", "wsaa"},
 			tests:   []string{"arcatest"},
 		},
 		"arcatest":         {imports: []string{"common", "internal/xmlutil", "internal/soap", "wsaa"}},
@@ -51,7 +52,7 @@ func reglas() map[string]regla {
 	}
 	for _, s := range servicios {
 		r[s] = regla{
-			imports: []string{"common", "internal/xmlutil", "internal/soap", "internal/schema", "wsaa", "arca"},
+			imports: []string{"common", "internal/xmlutil", "internal/endpoint", "internal/soap", "internal/schema", "wsaa", "arca"},
 			tests:   []string{"arcatest", "internal/xsdcontract"},
 		}
 	}

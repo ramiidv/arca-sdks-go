@@ -49,6 +49,32 @@ jobs:
       - name: Cobertura
         run: go tool cover -func=coverage.out | tail -n 1
 
+  # Las fechas usan la zona de Argentina embebida: tienen que dar lo mismo en
+  # una imagen sin tzdata del sistema (busybox no tiene /usr/share/zoneinfo).
+  sin-tzdata:
+    name: fechas sin tzdata del sistema
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: |
+            go.mod
+            tools/go.sum
+      - run: CGO_ENABLED=0 go test -c -o "$RUNNER_TEMP/common.test" ./common
+      - name: Tests de fechas en busybox
+        run: |
+          docker run --rm --network none \
+            -v "$RUNNER_TEMP/common.test":/t/common.test:ro -v "$GITHUB_WORKSPACE/common":/src:ro -w /src \
+            docker.io/library/busybox@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec \
+            sh -c 'test ! -e /usr/share/zoneinfo && /t/common.test -test.run "Fecha|Zona|Paridad|DiasEntre|DateTime"'
+
   lint:
     name: golangci-lint
     runs-on: ubuntu-latest
@@ -139,8 +165,10 @@ jobs:
           fetch-depth: 0
       # kingfisher no tiene una acción oficial: se usa su imagen fijada por
       # digest (2.22.0), sin red, sin validar los hallazgos contra los proveedores.
+      # --skip-regex: la URL con credenciales inventadas de los tests de
+      # endpoints (comprueban que el error no muestre la contraseña).
       - name: kingfisher (historia completa)
         run: |
           docker run --rm --network none -v "$GITHUB_WORKSPACE":/src:ro \
             ghcr.io/mongodb/kingfisher@sha256:85e2b024e3ba7b6d7fe09ea912d4d41a74420cdc486afb870d04de33e5ad7285 \
-            scan /src --no-validate --no-update-check --redact
+            scan /src --no-validate --no-update-check --redact --skip-regex 'user:clave@example\.test'
