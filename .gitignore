@@ -1,0 +1,21 @@
+# Variables de entorno (credenciales de homologación): nunca al repo.
+.env
+.env.*
+
+# Tickets de WSAA guardados en disco.
+.arca-tickets/
+.arca-test-tickets/
+
+# Certificados y claves privadas (ARCA/AFIP): nunca al repo.
+certs/
+*.pem
+*.key
+*.crt
+*.csr
+*.p12
+*.pfx
+
+# Salidas locales.
+coverage.out
+*.test
+homologacion-reporte.md
