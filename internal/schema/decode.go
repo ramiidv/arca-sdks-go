@@ -28,6 +28,12 @@ type DecodeOptions struct {
 	// ParseNumbers indica que el texto se lee como lo leía el SDK de
 	// TypeScript con parseNumbers (los servicios que todavía lo usan).
 	ParseNumbers bool
+	// Tolerant omite lo que no es imprescindible y vino mal, en lugar de
+	// rechazar toda la respuesta: un campo opcional inválido queda sin valor, un
+	// objeto opcional al que le falta un elemento req se omite entero y los
+	// ítems inválidos de una lista se descartan. Sirve para las emisiones, donde
+	// la operación ya está hecha.
+	Tolerant bool
 }
 
 // Decode lee una respuesta según las etiquetas de dst, un puntero a struct.
@@ -88,62 +94,73 @@ func (d *decoder) node(el *xmlutil.Element, s *spec, path string, out reflect.Va
 	}
 	present := make([]bool, len(s.fields))
 	for i, f := range s.fields {
-		p := path + "." + f.api
 		fv := out.FieldByIndex(f.index)
-		matches := el.All(f.xmlName)
-
-		if f.list {
-			items, ok := d.listItems(matches, f)
-			if !ok {
-				if f.req {
-					return nil, d.fail("falta %s", p)
-				}
-				if !d.opts.OmitEmptyLists {
-					setValue(fv, reflect.MakeSlice(sliceType(fv), 0, 0))
-					present[i] = true
-				}
-				continue
-			}
-			sl := reflect.MakeSlice(sliceType(fv), 0, len(items))
-			for j, item := range items {
-				ev := reflect.New(sl.Type().Elem()).Elem()
-				if _, err := d.value(item, f, fmt.Sprintf("%s[%d]", p, j), ev); err != nil {
-					return nil, err
-				}
-				sl = reflect.Append(sl, ev)
-			}
-			setValue(fv, sl)
-			present[i] = true
-			continue
-		}
-
-		if len(matches) == 0 || (len(matches) == 1 && matches[0].IsNil()) {
-			if f.req {
-				return nil, d.fail("falta %s", p)
-			}
-			continue
-		}
-		if len(matches) > 1 {
-			return nil, d.fail("%s aparece más de una vez", p)
-		}
-		item := matches[0]
-		// Un choice presente pero vacío no trae ninguna opción: lo rechaza value.
-		if f.kind == kObj && !f.choice && item.IsEmpty() && !f.req {
-			continue
-		}
-		st, err := d.value(item, f, p, fv)
+		ok, err := d.field(el, f, path+"."+f.api, fv)
 		if err != nil {
-			return nil, err
-		}
-		if st == undefined || (st == emptyText && f.req) {
-			if f.req {
-				return nil, d.fail("%s vacío", p)
+			if !d.opts.Tolerant || f.req {
+				return nil, err
 			}
+			fv.SetZero()
 			continue
 		}
-		present[i] = st == set
+		present[i] = ok
 	}
 	return present, nil
+}
+
+// field decodifica un campo de el en fv y dice si quedó con valor.
+func (d *decoder) field(el *xmlutil.Element, f *field, path string, fv reflect.Value) (bool, error) {
+	matches := el.All(f.xmlName)
+	if f.list {
+		return d.list(matches, f, path, fv)
+	}
+	if len(matches) == 0 || (len(matches) == 1 && matches[0].IsNil()) {
+		if f.req {
+			return false, d.fail("falta %s", path)
+		}
+		return false, nil
+	}
+	if len(matches) > 1 {
+		return false, d.fail("%s aparece más de una vez", path)
+	}
+	item := matches[0]
+	// Un choice presente pero vacío no trae ninguna opción: lo rechaza value.
+	if f.kind == kObj && !f.choice && item.IsEmpty() && !f.req {
+		return false, nil
+	}
+	st, err := d.value(item, f, path, fv)
+	if err != nil {
+		return false, err
+	}
+	if f.req && (st == undefined || st == emptyText) {
+		return false, d.fail("%s vacío", path)
+	}
+	return st == set, nil
+}
+
+func (d *decoder) list(matches []*xmlutil.Element, f *field, path string, fv reflect.Value) (bool, error) {
+	items, ok := d.listItems(matches, f)
+	if !ok {
+		if f.req {
+			return false, d.fail("falta %s", path)
+		}
+		if d.opts.OmitEmptyLists {
+			return false, nil
+		}
+	}
+	sl := reflect.MakeSlice(sliceType(fv), 0, len(items))
+	for j, item := range items {
+		ev := reflect.New(sl.Type().Elem()).Elem()
+		if _, err := d.value(item, f, fmt.Sprintf("%s[%d]", path, j), ev); err != nil {
+			if d.opts.Tolerant {
+				continue
+			}
+			return false, err
+		}
+		sl = reflect.Append(sl, ev)
+	}
+	setValue(fv, sl)
+	return true, nil
 }
 
 // listItems devuelve los ítems de una lista; ok es false si la lista no vino.

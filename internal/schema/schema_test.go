@@ -908,3 +908,43 @@ func TestStructEmbebido(t *testing.T) {
 		t.Errorf("shape: %+v, %v", shape, err)
 	}
 }
+
+func TestEncodeValoresDeEnteros(t *testing.T) {
+	type R struct {
+		A int  `xml:"a" arca:"values=1|3"`
+		B *int `xml:"b" arca:"opt,values=0|2"`
+	}
+	if got := encode(t, R{A: 3, B: new(0)}); got != "a(3) b(0)" {
+		t.Error(got)
+	}
+	wantErrors(t, R{A: 2, B: new(1)}, "a: valores permitidos: 1, 3", "b: valores permitidos: 0, 2")
+}
+
+func TestDecodeTolerant(t *testing.T) {
+	type Obj struct {
+		X int    `xml:"x" arca:"req"`
+		Y string `xml:"y"`
+	}
+	type R struct {
+		ID    int    `xml:"id" arca:"req"`
+		N     int    `xml:"n"`
+		O     *Obj   `xml:"o"`
+		V     Obj    `xml:"v"`
+		L     []Obj  `xml:"l"`
+		Final string `xml:"final"`
+	}
+	const xml = "<r><id>7</id><n>mal</n><o><y>a</y></o><v><y>b</y><x>mal</x></v><l><x>1</x></l><l><y>c</y></l><l><x>3</x></l><final>ok</final></r>"
+	got, err := decode[R](t, xml, DecodeOptions{Tolerant: true})
+	want := R{ID: 7, L: []Obj{{X: 1}, {X: 3}}, Final: "ok"}
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("%+v, %v", got, err)
+	}
+	wantDecodeError[R](t, xml, "r.n")
+
+	// Lo imprescindible se exige igual.
+	for _, xml := range []string{"<r><n>1</n></r>", "<r><id>mal</id></r>", "<r><id/></r>"} {
+		if got, err := decode[R](t, xml, DecodeOptions{Tolerant: true}); err == nil {
+			t.Errorf("%s: %+v", xml, got)
+		}
+	}
+}

@@ -280,7 +280,11 @@ func (e *encoder) scalar(v reflect.Value, f *field, path string) string {
 		if motivo := checkRange(n, f); motivo != "" {
 			return fail(motivo)
 		}
-		return js.FormatNumber(n)
+		out := js.FormatNumber(n)
+		if motivo := checkValues(out, f); motivo != "" {
+			return fail(motivo)
+		}
+		return out
 	case kID:
 		s := v.String()
 		if !idRE.MatchString(s) || strings.Trim(s, "0") == "" {
@@ -375,11 +379,19 @@ func (e *encoder) scalar(v reflect.Value, f *field, path string) string {
 	return ""
 }
 
+func checkValues(s string, f *field) string {
+	if f.values != nil && !slices.Contains(f.values, s) {
+		return "valores permitidos: " + strings.Join(f.values, ", ")
+	}
+	return ""
+}
+
 // checkString valida un xsd:string y devuelve el motivo si es inválido.
 func checkString(s string, f *field) string {
+	if motivo := checkValues(s, f); motivo != "" {
+		return motivo
+	}
 	switch {
-	case f.values != nil && !slices.Contains(f.values, s):
-		return "valores permitidos: " + strings.Join(f.values, ", ")
 	case f.minLen >= 0 && js.Len16(s) < f.minLen:
 		return fmt.Sprintf("debe tener al menos %d caracteres", f.minLen)
 	case f.maxLen >= 0 && js.Len16(s) > f.maxLen:

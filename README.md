@@ -15,6 +15,7 @@ Hace falta Go 1.26 o posterior.
 | [cdc](cdc/README.md) | Constatación de comprobantes: WSCDC |
 | [fecred](fecred/README.md) | Factura de Crédito Electrónica MiPyME: WSFECRED |
 | [sire](sire/README.md) | Certificados de retención de IVA: SIRE (C2005) |
+| [agro](agro/README.md) | Carta de Porte Electrónica: WSCPE |
 | [empleados](empleados/README.md) | Archivo de ingreso masivo de relaciones laborales (Simplificación Registral) |
 | [wsaa](wsaa) | Autenticación (los demás paquetes ya lo usan) |
 | [arcatest](arcatest) | Utilidades para testear sin red el código que usa el SDK |

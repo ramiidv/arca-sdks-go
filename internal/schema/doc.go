@@ -22,7 +22,7 @@
 //	api=x     el nombre del campo en los errores, si no es el del XML.
 //	min=, max=, minEx   rango de un número (minEx: el mínimo no se incluye).
 //	minLen=, maxLen=    largo de un string, en unidades UTF-16.
-//	values=A|B          valores permitidos.
+//	values=A|B          valores permitidos de un string o un entero.
 //	millis              en requests, la fechaHora se escribe con milisegundos.
 //	noVacio             el string tiene que tener algo que no sea espacio.
 //	pattern=re, msg=m   expresión regular y el mensaje si no se cumple.
