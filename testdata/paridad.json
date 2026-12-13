@@ -106,7 +106,12 @@
         {
           "archivo": "a13.wsdl",
           "clientes": ["src/padron-a13.ts", "src/base-client.ts"],
-          "implementadas": ["dummy", "getPersona", "getPersonaV2", "getIdPersonaListByDocumento"]
+          "implementadas": [
+            "dummy",
+            "getPersona",
+            "getPersonaV2",
+            "getIdPersonaListByDocumento"
+          ]
         },
         {
           "archivo": "a100.wsdl",
@@ -141,9 +146,7 @@
       "wsdl": [
         {
           "archivo": "wsfecred.wsdl",
-          "clientes": [
-            "src/fecred-client.ts"
-          ],
+          "clientes": ["src/fecred-client.ts"],
           "implementadas": [
             "aceptarFECred",
             "consultarComprobantes",
@@ -171,14 +174,31 @@
           }
         }
       ]
+    },
+    {
+      "nombre": "sire",
+      "paqueteTS": "packages/sire",
+      "paqueteGo": "sire",
+      "wsdl": [
+        {
+          "archivo": "sire-c2005.wsdl",
+          "clientes": ["src/sire-client.ts"],
+          "implementadas": [
+            "anular",
+            "consultarCertificadoPorComprobante",
+            "consultarCertificadoPorNumero",
+            "dummy",
+            "emitir"
+          ]
+        }
+      ],
+      "esquemas": ["sire-c2005.C2005_schema.xsd"]
     }
   ],
   "pendientes": [
     "packages/agro/wsdl/wscpe.wsdl",
     "packages/agro/wsdl/wslpg.wsdl",
-    "packages/mtxca/wsdl/wsmtxca.wsdl",
-    "packages/sire/wsdl/sire-c2005.C2005_schema.xsd",
-    "packages/sire/wsdl/sire-c2005.wsdl"
+    "packages/mtxca/wsdl/wsmtxca.wsdl"
   ],
   "exclusiones": [
     {

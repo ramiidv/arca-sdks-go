@@ -272,6 +272,18 @@ func TestEncodeFechaHora(t *testing.T) {
 	if got := encode(t, T{D: time.Date(2026, 1, 1, 2, 15, 30, 0, time.UTC)}); got != "d(2025-12-31T23:15:30-03:00)" {
 		t.Error(got)
 	}
+	type M struct {
+		D time.Time    `xml:"d" arca:"fechaHora,millis"`
+		E common.Fecha `xml:"e" arca:"fechaHora,millis"`
+		F common.Fecha `xml:"f" arca:"fechaHora"`
+	}
+	dia, _ := common.NewFecha(2026, 1, 2)
+	m := M{D: time.Date(2026, 1, 1, 2, 15, 30, 45_000_000, time.UTC), E: dia, F: dia}
+	if got := encode(t, m); got != "d(2025-12-31T23:15:30.045-03:00) e(2026-01-02T00:00:00.000-03:00) f(2026-01-02T00:00:00-03:00)" {
+		t.Error(got)
+	}
+	m.E = common.Fecha{}
+	wantErrors(t, m, "e: fecha inválida (Date, AAAAMMDD o AAAA-MM-DD)")
 	// Sin zona horaria se envía tal cual.
 	for _, ok := range []string{"2026-11-01T10:00:00", "2028-02-29T10:00:00-03:00", "2026-11-01T24:00:00.000Z",
 		"2026-11-01T10:00:00.123456789+23:59"} {
@@ -582,6 +594,9 @@ func TestEtiquetasInvalidas(t *testing.T) {
 			A common.Fecha `xml:"a"`
 		}{},
 		struct {
+			A common.Fecha `xml:"a" arca:"fecha,millis"`
+		}{},
+		struct {
 			A chan int `xml:"a"`
 		}{},
 		struct {
@@ -818,9 +833,10 @@ func TestDecodeFechas(t *testing.T) {
 		C time.Time    `xml:"c"`
 		D time.Time    `xml:"d"`
 		E common.Fecha `xml:"e" arca:"fecha8"`
+		F common.Fecha `xml:"f" arca:"fechaHora"`
 	}
-	r := mustDecode[R](t, "<r><a>2026-11-01</a><b>20261101</b><c>2026-11-01T10:00:00-03:00</c><d>2026-11-01T10:00:00</d><e/></r>")
-	if r.A.ISO() != "2026-11-01" || r.B != "20261101" || !r.C.Equal(r.D) || r.C.Hour() != 10 || !r.E.IsZero() {
+	r := mustDecode[R](t, "<r><a>2026-11-01</a><b>20261101</b><c>2026-11-01T10:00:00-03:00</c><d>2026-11-01T10:00:00</d><e/><f>2026-11-01T02:00:00Z</f></r>")
+	if r.A.ISO() != "2026-11-01" || r.F.ISO() != "2026-10-31" || r.B != "20261101" || !r.C.Equal(r.D) || r.C.Hour() != 10 || !r.E.IsZero() {
 		t.Errorf("%+v", r)
 	}
 	wantDecodeError[R](t, "<r><a>2026-02-30</a></r>", "r.a no es una fecha (2026-02-30)")

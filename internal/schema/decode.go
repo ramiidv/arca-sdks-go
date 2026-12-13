@@ -253,7 +253,11 @@ func (d *decoder) scalar(el *xmlutil.Element, f *field, path string, out reflect
 		if !ok {
 			return undefined, d.fail("%s no es una fecha/hora (%s)", path, text)
 		}
-		out.Set(reflect.ValueOf(t))
+		if f.typ == fechaType {
+			out.Set(reflect.ValueOf(common.FechaDe(t)))
+		} else {
+			out.Set(reflect.ValueOf(t))
+		}
 		return set, nil
 	case kCUIT, kInt, kDec, kDouble:
 		if text == "" {

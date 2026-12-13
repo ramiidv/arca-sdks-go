@@ -339,11 +339,17 @@ func (e *encoder) scalar(v reflect.Value, f *field, path string) string {
 		}
 		return fecha.String()
 	case kDateTime:
-		if t, ok := val.(time.Time); ok {
+		switch t := val.(type) {
+		case time.Time:
 			if t.IsZero() {
 				return fail("fecha/hora inválida")
 			}
-			return common.FormatDateTimeAR(t, false)
+			return common.FormatDateTimeAR(t, f.millis)
+		case common.Fecha:
+			if t.IsZero() {
+				return fail(msgFecha)
+			}
+			return common.FormatDateTimeAR(time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, common.UbicacionAR()), f.millis)
 		}
 		s := v.String()
 		if !validDateTime(s) {

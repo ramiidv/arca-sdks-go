@@ -74,6 +74,7 @@ type field struct {
 	min, max *float64
 	minEx    bool
 	digits   int
+	millis   bool
 
 	choice bool
 	sub    *spec // struct anidado
@@ -210,6 +211,8 @@ func buildField(sf reflect.StructField, index []int, seen map[reflect.Type]*spec
 			f.req = true
 		case "minEx":
 			f.minEx = true
+		case "millis":
+			f.millis = true
 		case "noVacio":
 			f.noVacio = true
 		case "api":
@@ -254,7 +257,7 @@ func buildField(sf reflect.StructField, index []int, seen map[reflect.Type]*spec
 		case t == timeType:
 			f.kind = kDateTime
 		case t == fechaType:
-			return nil, fmt.Errorf("common.Fecha necesita fecha o fecha8")
+			return nil, fmt.Errorf("common.Fecha necesita fecha, fecha8 o fechaHora")
 		case t.Kind() == reflect.String:
 			f.kind = kStr
 		case t.Kind() == reflect.Bool:
@@ -319,7 +322,7 @@ func checkType(f *field, t reflect.Type) error {
 	case kDate, kDate8:
 		ok = str || t == fechaType || t == timeType
 	case kDateTime:
-		ok = str || t == timeType
+		ok = str || t == timeType || t == fechaType
 	case kCustom:
 		ok = true
 	case kObj:
@@ -330,6 +333,9 @@ func checkType(f *field, t reflect.Type) error {
 	}
 	if (f.patternMsg != "" && f.pattern == nil) || ((f.pattern != nil || f.noVacio) && f.kind != kStr) {
 		return fmt.Errorf("pattern, msg y noVacio van solo en un string")
+	}
+	if f.millis && f.kind != kDateTime {
+		return fmt.Errorf("millis va solo en una fechaHora")
 	}
 	if f.choice && f.kind != kObj {
 		return fmt.Errorf("choice solo va en un struct")

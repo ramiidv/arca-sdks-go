@@ -13,7 +13,8 @@
 //	    int, bool es bool, time.Time es fechaHora, un struct es un objeto y un
 //	    tipo con EncodeArca/DecodeArca es un escalar propio. float64 necesita
 //	    dec=N (decimal redondeado mitad al par) o double; common.Fecha
-//	    necesita fecha (AAAA-MM-DD) o fecha8 (AAAAMMDD).
+//	    necesita fecha (AAAA-MM-DD), fecha8 (AAAAMMDD) o fechaHora (las 00:00
+//	    de Argentina).
 //	opt       en requests, el campo puede faltar (nil, o el valor cero).
 //	req       en respuestas, el elemento tiene que venir y no puede estar vacío.
 //	choice    el struct es un xsd:choice: en un request va exactamente una
@@ -22,6 +23,7 @@
 //	min=, max=, minEx   rango de un número (minEx: el mínimo no se incluye).
 //	minLen=, maxLen=    largo de un string, en unidades UTF-16.
 //	values=A|B          valores permitidos.
+//	millis              en requests, la fechaHora se escribe con milisegundos.
 //	noVacio             el string tiene que tener algo que no sea espacio.
 //	pattern=re, msg=m   expresión regular y el mensaje si no se cumple.
 //	minItems=, maxItems= cantidad de elementos de una lista (minItems: 1 por
