@@ -1,0 +1,46 @@
+{
+  "servicios": [
+    {
+      "nombre": "wsaa",
+      "paqueteTS": "packages/common",
+      "paqueteGo": "wsaa",
+      "wsdl": [
+        {
+          "archivo": "wsaa.wsdl",
+          "clientes": ["src/wsaa.ts"],
+          "implementadas": ["loginCms"]
+        }
+      ]
+    }
+  ],
+  "pendientes": [
+    "packages/agro/wsdl/wscpe.wsdl",
+    "packages/agro/wsdl/wslpg.wsdl",
+    "packages/cdc/wsdl/wscdc.wsdl",
+    "packages/facturacion/wsdl/wsfev1.wsdl",
+    "packages/facturacion/wsdl/wsfexv1.wsdl",
+    "packages/fecred/wsdl/wsfecred.wsdl",
+    "packages/mtxca/wsdl/wsmtxca.wsdl",
+    "packages/padron/wsdl/a10.wsdl",
+    "packages/padron/wsdl/a100.wsdl",
+    "packages/padron/wsdl/a13.wsdl",
+    "packages/padron/wsdl/a4.wsdl",
+    "packages/padron/wsdl/a5.wsdl",
+    "packages/sire/wsdl/sire-c2005.C2005_schema.xsd",
+    "packages/sire/wsdl/sire-c2005.wsdl"
+  ],
+  "exclusiones": [
+    {
+      "funcion": "legacyTls (LegacyTlsMode y el evento request:legacy-tls)",
+      "motivo": "Todos los hosts de ARCA negocian ECDHE con Go, y crypto/tls no implementa DHE."
+    },
+    {
+      "funcion": "signal global de la configuración",
+      "motivo": "Cada llamada recibe un context.Context."
+    },
+    {
+      "funcion": "on y off",
+      "motivo": "Los eventos se reciben con Config.Hooks."
+    }
+  ]
+}
