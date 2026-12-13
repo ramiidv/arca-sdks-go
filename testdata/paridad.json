@@ -133,12 +133,49 @@
           ]
         }
       ]
+    },
+    {
+      "nombre": "wsfecred",
+      "paqueteTS": "packages/fecred",
+      "paqueteGo": "fecred",
+      "wsdl": [
+        {
+          "archivo": "wsfecred.wsdl",
+          "clientes": [
+            "src/fecred-client.ts"
+          ],
+          "implementadas": [
+            "aceptarFECred",
+            "consultarComprobantes",
+            "consultarCtaCte",
+            "consultarCtasCtes",
+            "consultarCuentasEnAgtDptoCltv",
+            "consultarFacturasAgtDptoCltv",
+            "consultarHistorialEstadosComprobante",
+            "consultarHistorialEstadosCtaCte",
+            "consultarMontoObligadoRecepcion",
+            "consultarTiposAjustesOperacion",
+            "consultarTiposFormasCancelacion",
+            "consultarTiposMotivosRechazo",
+            "consultarTiposRetenciones",
+            "dummy",
+            "informarCancelacionTotalFECred",
+            "informarFacturaAgtDptoCltv",
+            "modificarOpcionTransferencia",
+            "obtenerRemitos",
+            "rechazarFECred",
+            "rechazarNotaDC"
+          ],
+          "excluidas": {
+            "consultarObligadoRecepcion": "Discontinuada por el manual (2.4.13): su información es incompleta. La reemplaza consultarMontoObligadoRecepcion."
+          }
+        }
+      ]
     }
   ],
   "pendientes": [
     "packages/agro/wsdl/wscpe.wsdl",
     "packages/agro/wsdl/wslpg.wsdl",
-    "packages/fecred/wsdl/wsfecred.wsdl",
     "packages/mtxca/wsdl/wsmtxca.wsdl",
     "packages/sire/wsdl/sire-c2005.C2005_schema.xsd",
     "packages/sire/wsdl/sire-c2005.wsdl"
