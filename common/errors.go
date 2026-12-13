@@ -164,7 +164,9 @@ type SoapError struct {
 	Message string
 	// StatusCode es el código HTTP de la respuesta; 0 si no hubo respuesta.
 	StatusCode int
-	// FaultCode y FaultString son los del SOAP Fault, si la respuesta fue un Fault.
+	// Fault es true si la respuesta fue un SOAP Fault; FaultCode y FaultString
+	// son los del Fault (pueden venir vacíos).
+	Fault       bool
 	FaultCode   string
 	FaultString string
 	// ResponseDate es el header Date de la respuesta (el reloj del servidor);

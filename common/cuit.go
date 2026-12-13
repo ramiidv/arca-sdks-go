@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/ramiidv/arca-sdks-go/internal/js"
 )
 
 var pesosCUIT = [10]int{5, 4, 3, 2, 7, 6, 5, 4, 3, 2}
@@ -17,7 +19,7 @@ var prefijosCUIT = []int{20, 23, 24, 27, 30, 33, 34, 50, 51, 55}
 // ejemplo "20-12345678-6" o "20.12345678.6"). No valida.
 func NormalizeCUIT(cuit string) string {
 	return strings.Map(func(r rune) rune {
-		if r == '-' || r == '.' || esEspacioJS(r) {
+		if r == '-' || r == '.' || js.IsSpace(r) {
 			return -1
 		}
 		return r
@@ -96,7 +98,7 @@ func IsValidCUIT(cuit string) bool {
 func ValidateCBU(cbu string) (string, error) {
 	raw := cbu
 	cbu = strings.Map(func(r rune) rune {
-		if r == '-' || esEspacioJS(r) {
+		if r == '-' || js.IsSpace(r) {
 			return -1
 		}
 		return r

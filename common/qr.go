@@ -6,8 +6,9 @@ import (
 	"math"
 	"strconv"
 	"strings"
-	"unicode/utf16"
 	"unicode/utf8"
+
+	"github.com/ramiidv/arca-sdks-go/internal/js"
 )
 
 // QRURL es la URL base del QR según la especificación vigente
@@ -82,7 +83,7 @@ func GenerarURLQR(in QRInput, opts *QROptions) (string, error) {
 	if err != nil {
 		return "", errorQR("cuit", "cuit no es un CUIT válido", in.CUIT)
 	}
-	codAut := trimJS(in.CodAut)
+	codAut := js.Trim(in.CodAut)
 	if !esDigitos(codAut, 14, 14) {
 		return "", errorQR("codAut", "codAut debe ser el CAE/CAEA de 14 dígitos", in.CodAut)
 	}
@@ -115,7 +116,7 @@ func GenerarURLQR(in QRInput, opts *QROptions) (string, error) {
 	if ctz >= math.Pow10(maxEnterosQR) {
 		return "", errorQR("ctz", fmt.Sprintf("ctz debe tener como máximo %d enteros", maxEnterosQR), in.Ctz)
 	}
-	if !utf8.ValidString(in.Moneda) || largoUTF16(in.Moneda) != 3 {
+	if !utf8.ValidString(in.Moneda) || js.Len16(in.Moneda) != 3 {
 		return "", errorQR("moneda", "moneda debe ser el código de 3 caracteres", in.Moneda)
 	}
 	tipoCodAut := in.TipoCodAut
@@ -136,14 +137,14 @@ func GenerarURLQR(in QRInput, opts *QROptions) (string, error) {
 		b.WriteString(`"` + nombre + `":` + valor)
 	}
 	campo("ver", "1")
-	campo("fecha", stringJSON(in.Fecha.ISO()))
+	campo("fecha", js.Quote(in.Fecha.ISO()))
 	campo("cuit", strings.TrimLeft(cuit, "0"))
 	campo("ptoVta", strconv.Itoa(in.PtoVta))
 	campo("tipoCmp", strconv.Itoa(in.TipoCmp))
 	campo("nroCmp", strconv.FormatInt(in.NroCmp, 10))
-	campo("importe", numeroJS(importe))
-	campo("moneda", stringJSON(in.Moneda))
-	campo("ctz", numeroJS(ctz))
+	campo("importe", js.FormatNumber(importe))
+	campo("moneda", js.Quote(in.Moneda))
+	campo("ctz", js.FormatNumber(ctz))
 	if in.TipoDocRec != nil {
 		maxDig := maxDigitosQR["tipoDocRec"]
 		if t := *in.TipoDocRec; t < 0 || float64(t) >= math.Pow10(maxDig) {
@@ -152,7 +153,7 @@ func GenerarURLQR(in QRInput, opts *QROptions) (string, error) {
 		campo("tipoDocRec", strconv.Itoa(*in.TipoDocRec))
 	}
 	// Hasta 20 dígitos: se escribe como número JSON a partir de los dígitos.
-	if nro := trimJS(in.NroDocRec); nro != "" {
+	if nro := js.Trim(in.NroDocRec); nro != "" {
 		if !esDigitos(nro, 1, maxDigitosQR["nroDocRec"]) {
 			return "", errorQR("nroDocRec",
 				fmt.Sprintf("nroDocRec debe ser un número entero de hasta %d dígitos", maxDigitosQR["nroDocRec"]), in.NroDocRec)
@@ -164,7 +165,7 @@ func GenerarURLQR(in QRInput, opts *QROptions) (string, error) {
 		}
 		campo("nroDocRec", nro)
 	}
-	campo("tipoCodAut", stringJSON(tipoCodAut))
+	campo("tipoCodAut", js.Quote(tipoCodAut))
 	codAutNum, _ := strconv.ParseInt(codAut, 10, 64) // 14 dígitos: entra en un int64.
 	campo("codAut", strconv.FormatInt(codAutNum, 10))
 
@@ -173,56 +174,4 @@ func GenerarURLQR(in QRInput, opts *QROptions) (string, error) {
 		base = opts.BaseURL
 	}
 	return base + "?p=" + base64.StdEncoding.EncodeToString([]byte("{"+b.String()+"}")), nil
-}
-
-// largoUTF16 es el largo de s como String.prototype.length de JavaScript.
-func largoUTF16(s string) int {
-	n := 0
-	for _, r := range s {
-		n += utf16.RuneLen(r)
-	}
-	return n
-}
-
-// numeroJS escribe v como lo escribe JavaScript (String(v) o JSON.stringify),
-// para los valores entre 1e-7 y 1e21, que son los que puede tener el QR.
-func numeroJS(v float64) string {
-	if v == 0 {
-		return "0"
-	}
-	return strconv.FormatFloat(v, 'f', -1, 64)
-}
-
-// stringJSON escribe s como un string JSON igual que JSON.stringify: escapa
-// las comillas, la barra invertida y los caracteres de control, y deja el
-// resto tal cual (incluidos <, > y &, que encoding/json escapa).
-func stringJSON(s string) string {
-	var b strings.Builder
-	b.WriteByte('"')
-	for _, r := range s {
-		switch r {
-		case '"':
-			b.WriteString(`\"`)
-		case '\\':
-			b.WriteString(`\\`)
-		case '\b':
-			b.WriteString(`\b`)
-		case '\f':
-			b.WriteString(`\f`)
-		case '\n':
-			b.WriteString(`\n`)
-		case '\r':
-			b.WriteString(`\r`)
-		case '\t':
-			b.WriteString(`\t`)
-		default:
-			if r < 0x20 {
-				fmt.Fprintf(&b, `\u%04x`, r)
-			} else {
-				b.WriteRune(r)
-			}
-		}
-	}
-	b.WriteByte('"')
-	return b.String()
 }

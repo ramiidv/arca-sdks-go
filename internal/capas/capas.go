@@ -32,11 +32,12 @@ type regla struct {
 func reglas() map[string]regla {
 	r := map[string]regla{
 		"":                     {},
-		"common":               {},
-		"internal/xmlutil":     {imports: []string{"common"}},
+		"common":               {imports: []string{"internal/js"}},
+		"internal/js":          {},
+		"internal/xmlutil":     {imports: []string{"common", "internal/js"}},
 		"internal/endpoint":    {imports: []string{"common"}},
-		"internal/soap":        {imports: []string{"common", "internal/xmlutil", "internal/endpoint"}},
-		"internal/schema":      {imports: []string{"common", "internal/xmlutil"}},
+		"internal/soap":        {imports: []string{"common", "internal/js", "internal/xmlutil", "internal/endpoint"}},
+		"internal/schema":      {imports: []string{"common", "internal/js", "internal/xmlutil"}},
 		"internal/xsdcontract": {imports: []string{"common", "internal/xmlutil", "internal/schema"}},
 		"wsaa": {
 			imports: []string{"common", "internal/xmlutil", "internal/endpoint", "internal/soap"},
