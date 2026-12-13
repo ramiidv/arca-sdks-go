@@ -47,13 +47,17 @@ func reglas() map[string]regla {
 			imports: []string{"common", "internal/xmlutil", "internal/endpoint", "internal/soap", "wsaa"},
 			tests:   []string{"arcatest"},
 		},
+		"internal/service": {
+			imports: []string{"common", "internal/xmlutil", "internal/endpoint", "internal/soap", "arca"},
+			tests:   []string{"arcatest", "wsaa"},
+		},
 		"arcatest":         {imports: []string{"common", "internal/xmlutil", "internal/soap", "wsaa"}},
 		"internal/paridad": {},
 		"internal/capas":   {},
 	}
 	for _, s := range servicios {
 		r[s] = regla{
-			imports: []string{"common", "internal/xmlutil", "internal/endpoint", "internal/soap", "internal/schema", "wsaa", "arca"},
+			imports: []string{"common", "internal/xmlutil", "internal/endpoint", "internal/soap", "internal/schema", "internal/service", "wsaa", "arca"},
 			tests:   []string{"arcatest", "internal/xsdcontract"},
 		}
 	}

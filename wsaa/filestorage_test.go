@@ -243,3 +243,21 @@ func TestFileStorageCorruptoEnElCliente(t *testing.T) {
 		}
 	})
 }
+
+// La clave no puede salir del directorio ni meter caracteres especiales en el
+// nombre del archivo. Es el mismo nombre que usa el SDK de TypeScript.
+func TestFileStorageNombreDelArchivo(t *testing.T) {
+	base := t.TempDir()
+	s := wsaa.NewFileTicketStorage(filepath.Join(base, "tickets"))
+	const key = `homo:abc/../../x\y:ws fe*?`
+	poner(t, s, key)
+	for dir, want := range map[string]string{base: "tickets", filepath.Join(base, "tickets"): "homo_abc_.._.._x_y_ws_fe__.json"} {
+		entries, err := os.ReadDir(dir)
+		if err != nil || len(entries) != 1 || entries[0].Name() != want {
+			t.Errorf("%s: %v, %v; se esperaba solo %q", dir, entries, err, want)
+		}
+	}
+	if got, informados := leerTicket(t, s, key); got == nil || got.Token != ticketPrueba.Token || len(informados) > 0 {
+		t.Errorf("%v, %v", got, informados)
+	}
+}
