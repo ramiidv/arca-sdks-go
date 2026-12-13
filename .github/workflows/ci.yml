@@ -172,8 +172,11 @@ jobs:
       # digest (2.22.0), sin red, sin validar los hallazgos contra los proveedores.
       # --skip-regex: la URL con credenciales inventadas de los tests de
       # endpoints (comprueban que el error no muestre la contraseña).
+      # --exclude: las claves RSA de wsaa/testdata, generadas solo para los
+      # tests de firma y de claves encriptadas (no sirven en ARCA).
       - name: kingfisher (historia completa)
         run: |
           docker run --rm --network none -v "$GITHUB_WORKSPACE":/src:ro \
             ghcr.io/mongodb/kingfisher@sha256:85e2b024e3ba7b6d7fe09ea912d4d41a74420cdc486afb870d04de33e5ad7285 \
-            scan /src --no-validate --no-update-check --redact --skip-regex 'user:clave@example\.test'
+            scan /src --no-validate --no-update-check --redact --skip-regex 'user:clave@example\.test' \
+            --exclude '**/wsaa/testdata/*.pem'
