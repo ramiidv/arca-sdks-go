@@ -120,13 +120,13 @@ type ResultadoIncierto struct {
 	Cause    error
 }
 
-// newResultadoIncierto requiere al menos un intento.
+// newResultadoIncierto requiere al menos un intento y la causa.
 func newResultadoIncierto(operacion string, intentos []Intento, cause error) *ResultadoIncierto {
 	i := intentos[0]
 	return &ResultadoIncierto{
-		Message: fmt.Sprintf("Resultado incierto de %s para el comprobante %d-%d-%d%s. "+
+		Message: fmt.Sprintf("Resultado incierto de %s para el comprobante %d-%d-%d: %v. "+
 			"No se reintentó. Usar Recuperar con el Intento del error para saber si quedó autorizado.",
-			operacion, i.CbteTipo, i.PtoVta, i.CbteNro, dosPuntos(cause)),
+			operacion, i.CbteTipo, i.PtoVta, i.CbteNro, cause),
 		Operacion: operacion,
 		Intento:   i,
 		Intentos:  intentos,
@@ -147,14 +147,6 @@ func causaVisible(cause error) error {
 		return nil
 	}
 	return cause
-}
-
-// dosPuntos devuelve ": " y el mensaje de la causa, o "" si no hay.
-func dosPuntos(cause error) string {
-	if cause == nil {
-		return ""
-	}
-	return ": " + cause.Error()
 }
 
 // Code devuelve el código estable del error.
@@ -183,9 +175,9 @@ type ResultadoInciertoExpo struct {
 
 func newResultadoInciertoExpo(s *SolicitudExpo, cause error) *ResultadoInciertoExpo {
 	return &ResultadoInciertoExpo{
-		Message: fmt.Sprintf("Resultado incierto de %s (Id %d) para el comprobante %d-%d-%d%s. No se reintentó. "+
+		Message: fmt.Sprintf("Resultado incierto de %s (Id %d) para el comprobante %d-%d-%d: %v. No se reintentó. "+
 			`Reenviar la misma solicitud con el mismo Id (WSFEX responde Reproceso="S" si ya estaba autorizada).`,
-			OperacionExpo, s.ID, s.CbteTipo, s.PuntoVta, s.CbteNro, dosPuntos(cause)),
+			OperacionExpo, s.ID, s.CbteTipo, s.PuntoVta, s.CbteNro, cause),
 		Intento:   IntentoExpo{ID: s.ID, CbteNro: s.CbteNro, Fecha: s.FechaCbte},
 		Solicitud: *s,
 		Cause:     cause,

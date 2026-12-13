@@ -288,8 +288,7 @@ var (
 // esRemito dice si es uno de los remitos asociables (no es un comprobante de
 // WSFEv1).
 func (t CbteTipo) esRemito() bool {
-	return slices.Contains(remitosAsociables, t) || slices.Contains(remitosAsociablesFCE, t) ||
-		slices.Contains(remitosAsociablesNotaFCE, t)
+	return slices.Contains(remitosAsociablesNotaFCE, t) // incluye a las otras dos listas
 }
 
 // cbtesAsociables son los tipos que se pueden asociar (CbtesAsoc) a cada tipo,

@@ -18,6 +18,11 @@ import (
 var hosts = []string{
 	"wsaahomo.afip.gov.ar",
 	"wswhomo.afip.gov.ar",
+	"awshomo.afip.gov.ar",
+	"fwshomo.afip.gov.ar",
+	"fwshomo.afip.gob.ar",
+	"cpea-ws-qaext.afip.gob.ar",
+	"ws-aplicativos-reca.homo.afip.gob.ar",
 }
 
 // clienteHTTP devuelve un cliente que solo se conecta a hosts de homologación.

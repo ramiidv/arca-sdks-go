@@ -11,6 +11,8 @@ func TestPermitido(t *testing.T) {
 		"wswhomo.afip.gov.ar:443":             true,
 		"WSAAHOMO.afip.gov.ar.:443":           true,
 		"wswhomo.afip.gov.ar:80":              false,
+		"awshomo.afip.gov.ar:443":             true,
+		"aws.afip.gov.ar:443":                 false,
 		"servicios1.afip.gov.ar:443":          false,
 		"wsaa.afip.gov.ar:443":                false,
 		"wswhomo.afip.gov.ar.example.com:443": false,

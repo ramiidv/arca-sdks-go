@@ -78,6 +78,42 @@
           ]
         }
       ]
+    },
+    {
+      "nombre": "padron",
+      "paqueteTS": "packages/padron",
+      "paqueteGo": "padron",
+      "wsdl": [
+        {
+          "archivo": "a5.wsdl",
+          "clientes": ["src/padron-a5.ts", "src/base-client.ts"],
+          "implementadas": ["dummy", "getPersona_v2", "getPersonaList_v2"],
+          "excluidas": {
+            "getPersona": "Versión anterior, que los manuales reemplazan por getPersona_v2.",
+            "getPersonaList": "Versión anterior, que los manuales reemplazan por getPersonaList_v2."
+          }
+        },
+        {
+          "archivo": "a4.wsdl",
+          "clientes": ["src/padron-a4.ts", "src/base-client.ts"],
+          "implementadas": ["dummy", "getPersona"]
+        },
+        {
+          "archivo": "a10.wsdl",
+          "clientes": ["src/padron-a10.ts", "src/base-client.ts"],
+          "implementadas": ["dummy", "getPersona"]
+        },
+        {
+          "archivo": "a13.wsdl",
+          "clientes": ["src/padron-a13.ts", "src/base-client.ts"],
+          "implementadas": ["dummy", "getPersona", "getPersonaV2", "getIdPersonaListByDocumento"]
+        },
+        {
+          "archivo": "a100.wsdl",
+          "clientes": ["src/padron-a100.ts", "src/base-client.ts"],
+          "implementadas": ["dummy", "getParameterCollectionByName"]
+        }
+      ]
     }
   ],
   "pendientes": [
@@ -86,11 +122,6 @@
     "packages/cdc/wsdl/wscdc.wsdl",
     "packages/fecred/wsdl/wsfecred.wsdl",
     "packages/mtxca/wsdl/wsmtxca.wsdl",
-    "packages/padron/wsdl/a10.wsdl",
-    "packages/padron/wsdl/a100.wsdl",
-    "packages/padron/wsdl/a13.wsdl",
-    "packages/padron/wsdl/a4.wsdl",
-    "packages/padron/wsdl/a5.wsdl",
     "packages/sire/wsdl/sire-c2005.C2005_schema.xsd",
     "packages/sire/wsdl/sire-c2005.wsdl"
   ],

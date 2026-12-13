@@ -267,7 +267,7 @@ func TestResultadoIncierto(t *testing.T) {
 				e := como[*facturacion.ResultadoIncierto](t, err)
 				want := facturacion.Intento{PtoVta: 1, CbteTipo: facturacion.FacturaB, CbteNro: 5, ImporteTotal: 121,
 					DocTipo: common.DocTipoConsumidorFinal, Fecha: fecha("20261213")}
-				if e.Operacion != opCAE || e.Intento != want || len(e.Intentos) != 1 || e.Cause == nil {
+				if e.Operacion != opCAE || e.Intento != want || len(e.Intentos) != 1 || e.Cause == nil || !strings.Contains(e.Error(), e.Cause.Error()) {
 					t.Errorf("ResultadoIncierto: %+v", e)
 				}
 				if r, ok := errors.AsType[*common.ResponseError](err); ok && !r.Uncertain {
