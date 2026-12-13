@@ -82,6 +82,17 @@ func TestValidaciones(t *testing.T) {
 		cambio       func(*Comprobante)
 	}{
 		{FacturaA, "cbteTipo", "es requerido", func(c *Comprobante) { c.CbteTipo = 0 }},
+		{FacturaA, "tributos[0].importe", ">= 0", func(c *Comprobante) { c.Tributos = []Tributo{{ID: 1, Importe: maxImporte}} }},
+		{FacturaA, "opcionales[0].id", "10169", func(c *Comprobante) { c.Opcionales = []Opcional{{ID: opcionalCBU}} }},
+		// Un tributo en 0 no cuenta.
+		{FacturaB, "tributos", "10067", func(c *Comprobante) {
+			c.DocNro, c.CondicionIVA, c.Tributos = cuitNoCategorizado, common.CondicionIvaNoCategorizado, []Tributo{{ID: 1}}
+		}},
+		{FCENotaCreditoA, "opcionales[0].id", "10172", func(c *Comprobante) {
+			c.Opcionales = append([]Opcional{{ID: opcionalTransferencia, Valor: "SCA"}}, c.Opcionales...)
+		}},
+		// 100 es un porcentaje válido: falla la suma.
+		{FacturaA, "compradores", "suman 140", func(c *Comprobante) { c.Compradores = dos(con(rec, func(k *Comprador) { k.Porcentaje = 100 }), otro) }},
 		{FacturaA, "items[0].neto", "debe ser un número", func(c *Comprobante) { c.Items[0].Neto = math.NaN() }},
 		{FacturaA, "items[0].neto", "debe ser un número", func(c *Comprobante) { c.Items[0].Neto = math.Inf(1) }},
 		{FacturaA, "items[0].total", "13 enteros", func(c *Comprobante) { c.Items[0] = Item{Total: maxImporte} }},
@@ -151,6 +162,40 @@ func TestValidaciones(t *testing.T) {
 	// Un descuento igual al total es válido y deja todo en 0.
 	if imp, _, err := CalcularTotales([]Item{{Total: 121}}, OpcionesTotales{DescuentoGlobal: 121}); err != nil || imp.Total != 0 {
 		t.Errorf("descuento por el total: %+v, %v", imp, err)
+	}
+}
+
+// TestBordesValidos son valores en el límite de una validación, del lado válido.
+func TestBordesValidos(t *testing.T) {
+	ctx := contexto{cuit: cuitPropio, hoy: fechaT("20261213"), tope: common.MontoIdentificacionConsumidorFinal}
+	fci := func(nro int64) func(*Comprobante) {
+		return func(c *Comprobante) {
+			c.DocTipo, c.DocNro, c.CondicionIVA = new(common.DocTipoFondoComunInversionCNV), nro, common.CondicionIvaIVANoAlcanzado
+		}
+	}
+	for nombre, c := range map[string]struct {
+		tipo   CbteTipo
+		cambio func(*Comprobante)
+	}{
+		"FCI 1":    {FacturaB, fci(1)},
+		"FCI 9999": {FacturaB, fci(9999)},
+		"6000 opcionales y 30 caracteres": {FacturaA, func(c *Comprobante) {
+			c.Opcionales = slices.Repeat([]Opcional{{ID: opcionalPoliza, Valor: strings.Repeat("ñ", 30)}, {ID: opcionalEndoso, Valor: "1"}}, 3000)
+		}},
+		"FCE con los opcionales al revés": {FCEFacturaA, func(c *Comprobante) { slices.Reverse(c.Opcionales) }},
+		"actividad 1":                     {FacturaA, func(c *Comprobante) { c.Actividades = []int64{1} }},
+		"comprador con el documento mínimo": {FacturaA, func(c *Comprobante) {
+			c.Compradores = []Comprador{
+				{DocTipo: common.DocTipoCUIT, DocNro: cuitReceptor, Porcentaje: 60},
+				{DocTipo: common.DocTipoCUIT, DocNro: 1e10, Porcentaje: 40},
+			}
+		}},
+	} {
+		cb := base(c.tipo)
+		c.cambio(&cb)
+		if err := ctx.validar(&cb); err != nil {
+			t.Errorf("%s: %v", nombre, err)
+		}
 	}
 }
 

@@ -106,6 +106,122 @@ type referencia struct {
 		NC, ND CbteTipo
 	}
 	Resolver [][3]json.RawMessage
+	Expos    []struct {
+		O  refExpo
+		Ok *refSolicitudExpo
+		refError
+	}
+}
+
+// Los tipos de referencia de exportación, con los nombres de TypeScript.
+
+type refAsociadoExpo struct {
+	CbteTipo     CbteTipo
+	CbtePuntoVta int
+	CbteNro      int64
+	CbteCUIT     int64
+}
+
+type refPermisoExpo struct {
+	IDPermiso string
+	DstMerc   int
+}
+
+type refExpo struct {
+	PtoVta           int
+	CbteTipo         CbteTipo
+	TipoExpo         TipoExpo
+	Pais             int
+	Cliente          ClienteExpo
+	Items            []ItemExpo
+	Moneda           string
+	Cotizacion       float64
+	CanMisMonExt     string
+	FormaPago        string
+	Idioma           Idioma
+	Incoterms        string
+	IncotermsDes     string
+	PermisoExistente string
+	Permisos         []refPermisoExpo
+	CbtesAsoc        []refAsociadoExpo
+	ObsComerciales   string
+	Obs              string
+	Fecha            common.Fecha
+	FechaPago        common.Fecha
+	Opcionales       []Opcional
+	Actividades      []int64
+	ID               int64
+	CbteNro          int64
+}
+
+type refItemExpo struct {
+	ProCodigo, ProDs                                    string
+	ProQty, ProPrecioUni, ProBonificacion, ProTotalItem float64
+	ProUmed                                             int
+}
+
+type refSolicitudExpo struct {
+	ID               int64
+	FechaCbte        common.Fecha
+	CbteTipo         CbteTipo
+	PuntoVta         int
+	CbteNro          int64
+	TipoExpo         TipoExpo
+	PermisoExistente string
+	Permisos         []refPermisoExpo
+	DstCmp           int
+	Cliente          string
+	CUITPaisCliente  int64
+	DomicilioCliente string
+	IDImpositivo     string
+	MonedaID         string
+	MonedaCtz        float64
+	CanMisMonExt     string
+	ObsComerciales   string
+	ImpTotal         float64
+	Obs              string
+	CmpsAsoc         []refAsociadoExpo
+	FormaPago        string
+	Incoterms        string
+	IncotermsDs      string
+	IdiomaCbte       Idioma
+	Items            []refItemExpo
+	Opcionales       []Opcional
+	FechaPago        common.Fecha
+	Actividades      []Actividad
+}
+
+func (o refExpo) comprobante() ComprobanteExpo {
+	return ComprobanteExpo{
+		PtoVta: o.PtoVta, CbteTipo: o.CbteTipo, TipoExpo: o.TipoExpo, Pais: o.Pais, Cliente: o.Cliente, Items: o.Items,
+		Moneda: o.Moneda, Cotizacion: o.Cotizacion, CanMisMonExt: o.CanMisMonExt, FormaPago: o.FormaPago, Idioma: o.Idioma,
+		Incoterms: o.Incoterms, IncotermsDesc: o.IncotermsDes, PermisoExistente: o.PermisoExistente,
+		Permisos: convertir(o.Permisos, func(p refPermisoExpo) PermisoExpo { return PermisoExpo{p.IDPermiso, p.DstMerc} }),
+		CbtesAsoc: convertir(o.CbtesAsoc, func(a refAsociadoExpo) AsociadoExpo {
+			return AsociadoExpo{a.CbteTipo, a.CbtePuntoVta, a.CbteNro, a.CbteCUIT}
+		}),
+		ObsComerciales: o.ObsComerciales, Obs: o.Obs, Fecha: o.Fecha, FechaPago: o.FechaPago, Opcionales: o.Opcionales,
+		Actividades: o.Actividades, ID: o.ID, CbteNro: o.CbteNro,
+	}
+}
+
+func (s refSolicitudExpo) solicitud() SolicitudExpo {
+	return SolicitudExpo{
+		ID: s.ID, FechaCbte: s.FechaCbte, CbteTipo: s.CbteTipo, PuntoVta: s.PuntoVta, CbteNro: s.CbteNro, TipoExpo: s.TipoExpo,
+		PermisoExistente: s.PermisoExistente,
+		Permisos:         convertir(s.Permisos, func(p refPermisoExpo) PermisoExpo { return PermisoExpo{p.IDPermiso, p.DstMerc} }),
+		DstCmp:           s.DstCmp, Cliente: s.Cliente, CUITPaisCliente: s.CUITPaisCliente, DomicilioCliente: s.DomicilioCliente,
+		IDImpositivo: s.IDImpositivo, MonedaID: s.MonedaID, MonedaCtz: s.MonedaCtz, CanMisMonExt: s.CanMisMonExt,
+		ObsComerciales: s.ObsComerciales, ImpTotal: s.ImpTotal, Obs: s.Obs,
+		CmpsAsoc: convertir(s.CmpsAsoc, func(a refAsociadoExpo) AsociadoExpo {
+			return AsociadoExpo{a.CbteTipo, a.CbtePuntoVta, a.CbteNro, a.CbteCUIT}
+		}),
+		FormaPago: s.FormaPago, Incoterms: s.Incoterms, IncotermsDs: s.IncotermsDs, IdiomaCbte: s.IdiomaCbte,
+		Items: convertir(s.Items, func(i refItemExpo) ItemExpo {
+			return ItemExpo{i.ProCodigo, i.ProDs, i.ProQty, i.ProUmed, i.ProPrecioUni, i.ProBonificacion, i.ProTotalItem}
+		}),
+		Opcionales: s.Opcionales, FechaPago: s.FechaPago, Actividades: s.Actividades,
+	}
 }
 
 func (a refAsociado) ref() ComprobanteRef {
@@ -267,5 +383,31 @@ func TestParidadTipos(t *testing.T) {
 		if got != want.Ok || campoYMensaje(err) != want.refError {
 			t.Errorf("ResolverCbteTipo(%d, %d) = %d, %v; TS %+v", emisor, receptor, got, err, want)
 		}
+	}
+}
+
+func TestParidadExpo(t *testing.T) {
+	hoy, _ := common.ParseFecha("20261213")
+	ok := 0
+	for i, c := range cargarReferencia(t).Expos {
+		cbte := c.O.comprobante()
+		err := cbte.validar()
+		var got *SolicitudExpo
+		if err == nil {
+			got, err = cbte.solicitud(hoy)
+		}
+		if c.Ok == nil {
+			if got, want := campoYMensaje(err), c.enGo(); got != want {
+				t.Errorf("caso %d:\n  Go %+v\n  TS %+v", i, got, want)
+			}
+			continue
+		}
+		ok++
+		if want := c.Ok.solicitud(); err != nil || !reflect.DeepEqual(*got, want) {
+			t.Errorf("caso %d: %v\n  Go %+v\n  TS %+v", i, err, got, want)
+		}
+	}
+	if ok < 400 {
+		t.Errorf("solo %d casos válidos", ok)
 	}
 }

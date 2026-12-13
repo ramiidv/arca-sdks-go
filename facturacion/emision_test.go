@@ -149,6 +149,15 @@ func TestNotas(t *testing.T) {
 	if len(cb.CbtesAsoc) != 1 {
 		t.Error("no tiene que modificar el comprobante recibido")
 	}
+
+	// Las de exportación van por WSFEX.
+	original.Tipo = facturacion.FacturaE
+	if _, err := c.NotaCredito(t.Context(), original, cb); !strings.Contains(como[*common.ValidationError](t, err).Message, "CbteTipo 21") {
+		t.Errorf("NotaCredito de una factura E: %v", err)
+	}
+	if _, err := c.NotaDebito(t.Context(), original, cb); !strings.Contains(como[*common.ValidationError](t, err).Message, "CbteTipo 20") {
+		t.Errorf("NotaDebito de una factura E: %v", err)
+	}
 }
 
 func TestRechazos(t *testing.T) {
@@ -179,6 +188,10 @@ func TestRechazos(t *testing.T) {
 				t.Errorf("%d pedidos", len(tr.Calls()))
 			}
 		})
+	}
+	// Los 7xx solo cuentan al informar con CAEA, también en Errors.
+	if e := (&common.RechazoError{Operacion: opCAE, ServiceError: common.ServiceError{Errors: []common.ServiceErrorDetail{{Code: 703}}}}); facturacion.RequiereRecuperacion(e) {
+		t.Error("RequiereRecuperacion con un 703 de CAE")
 	}
 	for _, err := range []error{nil, io.EOF, &common.RechazoError{
 		Operacion: "FEXAuthorize", Observaciones: []common.ServiceErrorDetail{{Code: 10016, Msg: "número"}},
@@ -256,6 +269,9 @@ func TestResultadoIncierto(t *testing.T) {
 					DocTipo: common.DocTipoConsumidorFinal, Fecha: fecha("20261213")}
 				if e.Operacion != opCAE || e.Intento != want || len(e.Intentos) != 1 || e.Cause == nil {
 					t.Errorf("ResultadoIncierto: %+v", e)
+				}
+				if r, ok := errors.AsType[*common.ResponseError](err); ok && !r.Uncertain {
+					t.Errorf("la causa no es incierta: %+v", r)
 				}
 				if !errors.Is(err, facturacion.ErrResultadoIncierto) || !errors.Is(err, common.ErrArca) || e.Code() != "ARCA_RESULTADO_INCIERTO" {
 					t.Error("centinelas")

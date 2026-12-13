@@ -10,6 +10,6 @@ Hace falta Go 1.26 o posterior.
 
 | Paquete | Servicio |
 | --- | --- |
-| [facturacion](facturacion/README.md) | Factura electrónica: WSFEv1, con CAE y CAEA |
+| [facturacion](facturacion/README.md) | Factura electrónica: WSFEv1 (con CAE y CAEA) y WSFEX (exportación) |
 | [wsaa](wsaa) | Autenticación (los demás paquetes ya lo usan) |
 | [arcatest](arcatest) | Utilidades para testear sin red el código que usa el SDK |

@@ -142,6 +142,7 @@ func TestNew(t *testing.T) {
 	for field, cfg := range map[string]facturacion.Config{
 		"cuit":                               {Config: arca.Config{CUIT: "20123456780", Cert: cert, Key: key}},
 		"wsfeEndpoint":                       {Config: base, WSFEEndpoint: "http://example.com"},
+		"wsfexEndpoint":                      {Config: base, WSFEXEndpoint: "http://example.com"},
 		"montoIdentificacionConsumidorFinal": {Config: base, MontoIdentificacionConsumidorFinal: -1},
 	} {
 		_, err := facturacion.New(cfg)
@@ -177,16 +178,19 @@ func TestEndpoints(t *testing.T) {
 }
 
 func TestStatus(t *testing.T) {
-	c, tr := cliente(t, respuestas{"FEDummy": {wsfe("FEDummy", "<AppServer>OK</AppServer><DbServer>OK</DbServer><AuthServer>OK</AuthServer>")}})
-	if s := c.Status(t.Context()); !s.WSFE.OK() || s.WSFE.Err != nil {
+	const ok = "<AppServer>OK</AppServer><DbServer>OK</DbServer><AuthServer>OK</AuthServer>"
+	c, tr := cliente(t, respuestas{"FEDummy": {wsfe("FEDummy", ok)}, "FEXDummy": {wsfex("FEXDummy", ok)}})
+	if s := c.Status(t.Context()); !s.WSFE.OK() || s.WSFE.Err != nil || !s.WSFEX.OK() {
 		t.Errorf("Status = %+v", s)
 	}
-	if strings.Contains(cuerpo(tr.Calls()[0]), "Auth>") {
-		t.Error("FEDummy no lleva Auth")
+	for _, r := range tr.Calls() {
+		if strings.Contains(cuerpo(r), "Auth>") {
+			t.Errorf("%s no lleva Auth", r.Method)
+		}
 	}
-	c, _ = cliente(t, respuestas{"FEDummy": {arcatest.StatusReply(503, "", nil)}}, func(c *facturacion.Config) { c.Retries = new(0) })
-	if s := c.Status(t.Context()); s.WSFE.OK() || s.WSFE.Err == nil {
-		t.Errorf("Status con el servicio caído = %+v", s)
+	c, _ = cliente(t, respuestas{"FEDummy": {arcatest.StatusReply(503, "", nil)}, "FEXDummy": {wsfex("FEXDummy", ok)}}, func(c *facturacion.Config) { c.Retries = new(0) })
+	if s := c.Status(t.Context()); s.WSFE.OK() || s.WSFE.Err == nil || !s.WSFEX.OK() {
+		t.Errorf("Status con un servicio caído = %+v", s)
 	}
 }
 

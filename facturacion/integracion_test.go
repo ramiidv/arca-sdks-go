@@ -32,8 +32,12 @@ func TestHomologacion(t *testing.T) {
 	c := nuevo(nil)
 
 	t.Run("Status", func(t *testing.T) {
-		if s := c.Status(t.Context()); !s.WSFE.OK() {
-			t.Errorf("Status: %v", s.WSFE.Err)
+		s := c.Status(t.Context())
+		if !s.WSFE.OK() {
+			t.Errorf("Status de WSFE: %v", s.WSFE.Err)
+		}
+		if !s.WSFEX.OK() {
+			t.Errorf("Status de WSFEX: %v", s.WSFEX.Err)
 		}
 	})
 	u.Requiere(t, "wsfe")

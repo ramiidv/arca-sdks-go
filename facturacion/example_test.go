@@ -124,6 +124,41 @@ func ExampleClient_Recuperar() {
 	}
 }
 
+func ExampleClient_FacturarExpo() {
+	var client *facturacion.Client // ver New
+	ctx := context.Background()
+
+	cbte := facturacion.ComprobanteExpo{
+		PtoVta:   3,
+		CbteTipo: facturacion.FacturaE,
+		TipoExpo: facturacion.ExpoServicios,
+		Pais:     212, // Estados Unidos
+		Cliente: facturacion.ClienteExpo{
+			Nombre:    "ACME Corp",
+			Domicilio: "123 Main St, New York",
+			CUITPais:  55000002126,
+		},
+		Moneda:     facturacion.MonedaDolares,
+		Cotizacion: 1200,
+		FormaPago:  "Transferencia a 30 días",
+		Items: []facturacion.ItemExpo{
+			{Descripcion: "Desarrollo de software", Cantidad: 40, Unidad: 7, PrecioUnitario: 50},
+		},
+	}
+	f, err := client.FacturarExpo(ctx, cbte)
+	if incierto, ok := errors.AsType[*facturacion.ResultadoInciertoExpo](err); ok {
+		// Reenviar el mismo pedido: si ya estaba autorizado, ARCA devuelve el CAE
+		// original.
+		i := incierto.Intento
+		cbte.ID, cbte.CbteNro, cbte.Fecha = i.ID, i.CbteNro, i.Fecha
+		f, err = client.FacturarExpo(ctx, cbte)
+	}
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(f.CbteNro, f.CAE, f.Reproceso)
+}
+
 func ExampleClient_FacturarCAEA() {
 	var client *facturacion.Client // ver New
 	ctx := context.Background()

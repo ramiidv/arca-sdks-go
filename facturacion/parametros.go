@@ -91,7 +91,7 @@ func (c *Client) ClearParamCache() {
 // respuesta.
 func tabla[R, T any](ctx context.Context, c *Client, key, method string, req any, items func(*R) []T) ([]T, error) {
 	return conCache(ctx, &c.params, key, func(ctx context.Context) ([]T, error) {
-		res, err := consultar[R](ctx, c, method, req)
+		res, err := consultar[R](ctx, c, c.wsfe, method, req)
 		if err != nil {
 			return nil, err
 		}
@@ -154,7 +154,7 @@ func (c *Client) Paises(ctx context.Context) ([]Pais, error) {
 // PuntosVenta devuelve los puntos de venta del emisor, o nil si no tiene
 // ninguno. No usa el caché.
 func (c *Client) PuntosVenta(ctx context.Context) ([]PuntoVenta, error) {
-	r, err := consultar[ptosVentaResp](ctx, c, "FEParamGetPtosVenta", nil)
+	r, err := consultar[ptosVentaResp](ctx, c, c.wsfe, "FEParamGetPtosVenta", nil)
 	if err != nil {
 		return nil, sinResultadosComoVacio(err, sinResultados)
 	}
@@ -165,7 +165,7 @@ func (c *Client) PuntosVenta(ctx context.Context) ([]PuntoVenta, error) {
 // valor cero, la vigente. No usa el caché.
 func (c *Client) Cotizacion(ctx context.Context, moneda string, fecha common.Fecha) (*Cotizacion, error) {
 	const method = "FEParamGetCotizacion"
-	r, err := consultar[cotizacionResp](ctx, c, method, cotizacionReq{MonID: moneda, FchCotiz: fecha})
+	r, err := consultar[cotizacionResp](ctx, c, c.wsfe, method, cotizacionReq{MonID: moneda, FchCotiz: fecha})
 	if err != nil {
 		return nil, err
 	}
@@ -181,7 +181,7 @@ func (c *Client) Cotizacion(ctx context.Context, moneda string, fecha common.Fec
 // CantMaxRegistros devuelve cuántos comprobantes admite como máximo un pedido
 // de [Client.SolicitarCAE].
 func (c *Client) CantMaxRegistros(ctx context.Context) (int, error) {
-	r, err := consultar[regXReqResp](ctx, c, "FECompTotXRequest", nil)
+	r, err := consultar[regXReqResp](ctx, c, c.wsfe, "FECompTotXRequest", nil)
 	if err != nil {
 		return 0, err
 	}

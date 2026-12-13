@@ -1,68 +1,77 @@
 package facturacion
 
 import (
-	"os"
-	"reflect"
 	"testing"
 
 	"github.com/ramiidv/arca-sdks-go/internal/xsdcontract"
 )
 
-// Los structs de los requests y las respuestas contra los tipos del WSDL de
-// producción.
 func TestContratoWSFE(t *testing.T) {
-	wsdl, err := os.ReadFile("../testdata/wsdl/wsfev1.wsdl")
-	if err != nil {
-		t.Fatal(err)
-	}
-	types, err := xsdcontract.Load(string(wsdl))
-	if err != nil {
-		t.Fatal(err)
-	}
-	const req, resp = xsdcontract.Request, xsdcontract.Response
-	for _, c := range []struct {
-		tipo   reflect.Type
-		xsd    string
-		dir    xsdcontract.Direction
-		ignore []string
-	}{
+	xsdcontract.Run(t, []xsdcontract.Case{
 		// Auth lo arma el cliente aparte.
-		{reflect.TypeFor[Detalle](), "FECAEDetRequest", req, nil},
-		{reflect.TypeFor[DetalleCAEA](), "FECAEADetRequest", req, nil},
-		{reflect.TypeFor[feCAEReq](), "FECAERequest", req, nil},
-		{reflect.TypeFor[feCAEARegInfReq](), "FECAEARequest", req, nil},
-		{reflect.TypeFor[ultimoReq](), "FECompUltimoAutorizado", req, nil},
-		{reflect.TypeFor[consultarReq](), "FECompConsultar", req, nil},
-		{reflect.TypeFor[caeaReq](), "FECAEASolicitar", req, nil},
-		{reflect.TypeFor[caeaReq](), "FECAEAConsultar", req, nil},
-		{reflect.TypeFor[sinMovInformarReq](), "FECAEASinMovimientoInformar", req, nil},
-		{reflect.TypeFor[sinMovConsultarReq](), "FECAEASinMovimientoConsultar", req, nil},
-		{reflect.TypeFor[cotizacionReq](), "FEParamGetCotizacion", req, nil},
-		{reflect.TypeFor[condicionIvaReq](), "FEParamGetCondicionIvaReceptor", req, nil},
+		xsdcontract.Req[Detalle]("FECAEDetRequest"),
+		xsdcontract.Req[DetalleCAEA]("FECAEADetRequest"),
+		xsdcontract.Req[feCAEReq]("FECAERequest"),
+		xsdcontract.Req[feCAEARegInfReq]("FECAEARequest"),
+		xsdcontract.Req[ultimoReq]("FECompUltimoAutorizado"),
+		xsdcontract.Req[consultarReq]("FECompConsultar"),
+		xsdcontract.Req[caeaReq]("FECAEASolicitar"),
+		xsdcontract.Req[caeaReq]("FECAEAConsultar"),
+		xsdcontract.Req[sinMovInformarReq]("FECAEASinMovimientoInformar"),
+		xsdcontract.Req[sinMovConsultarReq]("FECAEASinMovimientoConsultar"),
+		xsdcontract.Req[cotizacionReq]("FEParamGetCotizacion"),
+		xsdcontract.Req[condicionIvaReq]("FEParamGetCondicionIvaReceptor"),
 
-		{reflect.TypeFor[RespuestaCAE](), "FECAEResponse", resp, nil},
-		{reflect.TypeFor[RespuestaCAEA](), "FECAEAResponse", resp, nil},
-		{reflect.TypeFor[ultimoResp](), "FERecuperaLastCbteResponse", resp, nil},
-		{reflect.TypeFor[consultarResp](), "FECompConsultaResponse", resp, nil},
-		{reflect.TypeFor[regXReqResp](), "FERegXReqResponse", resp, nil},
-		{reflect.TypeFor[caeaResp](), "FECAEAGetResponse", resp, nil},
-		{reflect.TypeFor[sinMovConsResp](), "FECAEASinMovConsResponse", resp, nil},
-		{reflect.TypeFor[RespuestaSinMovimiento](), "FECAEASinMovResponse", resp, nil},
-		{reflect.TypeFor[cotizacionResp](), "FECotizacionResponse", resp, nil},
-		{reflect.TypeFor[tiposCbteResp](), "CbteTipoResponse", resp, nil},
-		{reflect.TypeFor[tiposConceptoResp](), "ConceptoTipoResponse", resp, nil},
-		{reflect.TypeFor[tiposDocResp](), "DocTipoResponse", resp, nil},
-		{reflect.TypeFor[tiposIvaResp](), "IvaTipoResponse", resp, nil},
-		{reflect.TypeFor[tiposTributoResp](), "FETributoResponse", resp, nil},
-		{reflect.TypeFor[tiposOpcionalResp](), "OpcionalTipoResponse", resp, nil},
-		{reflect.TypeFor[monedasResp](), "MonedaResponse", resp, nil},
-		{reflect.TypeFor[condicionesIvaResp](), "CondicionIvaReceptorResponse", resp, nil},
-		{reflect.TypeFor[ptosVentaResp](), "FEPtoVentaResponse", resp, nil},
-		{reflect.TypeFor[paisesResp](), "FEPaisResponse", resp, nil},
-		{reflect.TypeFor[actividadesResp](), "FEActividadesResponse", resp, nil},
-	} {
-		for _, p := range types.Check(c.tipo, c.xsd, c.dir, c.ignore...) {
-			t.Errorf("%s ↔ %s: %s", c.tipo.Name(), c.xsd, p)
-		}
-	}
+		xsdcontract.Resp[RespuestaCAE]("FECAEResponse"),
+		xsdcontract.Resp[RespuestaCAEA]("FECAEAResponse"),
+		xsdcontract.Resp[ultimoResp]("FERecuperaLastCbteResponse"),
+		xsdcontract.Resp[consultarResp]("FECompConsultaResponse"),
+		xsdcontract.Resp[regXReqResp]("FERegXReqResponse"),
+		xsdcontract.Resp[caeaResp]("FECAEAGetResponse"),
+		xsdcontract.Resp[sinMovConsResp]("FECAEASinMovConsResponse"),
+		xsdcontract.Resp[RespuestaSinMovimiento]("FECAEASinMovResponse"),
+		xsdcontract.Resp[cotizacionResp]("FECotizacionResponse"),
+		xsdcontract.Resp[tiposCbteResp]("CbteTipoResponse"),
+		xsdcontract.Resp[tiposConceptoResp]("ConceptoTipoResponse"),
+		xsdcontract.Resp[tiposDocResp]("DocTipoResponse"),
+		xsdcontract.Resp[tiposIvaResp]("IvaTipoResponse"),
+		xsdcontract.Resp[tiposTributoResp]("FETributoResponse"),
+		xsdcontract.Resp[tiposOpcionalResp]("OpcionalTipoResponse"),
+		xsdcontract.Resp[monedasResp]("MonedaResponse"),
+		xsdcontract.Resp[condicionesIvaResp]("CondicionIvaReceptorResponse"),
+		xsdcontract.Resp[ptosVentaResp]("FEPtoVentaResponse"),
+		xsdcontract.Resp[paisesResp]("FEPaisResponse"),
+		xsdcontract.Resp[actividadesResp]("FEActividadesResponse"),
+	}, "../testdata/wsdl/wsfev1.wsdl")
+}
+
+func TestContratoWSFEX(t *testing.T) {
+	xsdcontract.Run(t, []xsdcontract.Case{
+		xsdcontract.Req[SolicitudExpo]("ClsFEXRequest"),
+		// Token, Sign y Cuit los agrega el cliente.
+		xsdcontract.Req[ultimoExpoReq]("ClsFEX_LastCMP", "Cuit"),
+		xsdcontract.Req[consultarExpoReq]("FEXGetCMP"),
+		xsdcontract.Req[cotizacionExpoReq]("FEXGetPARAM_Ctz"),
+		xsdcontract.Req[permisoReq]("FEXCheck_Permiso"),
+		xsdcontract.Req[monedasCotizadasReq]("FEXGetPARAM_MON_CON_COTIZACION"),
+
+		xsdcontract.Resp[autorizarExpoResp]("FEXResponseAuthorize"),
+		xsdcontract.Resp[consultarExpoResp]("FEXGetCMPResponse"),
+		xsdcontract.Resp[ultimoExpoResp]("FEXResponseLast_CMP"),
+		xsdcontract.Resp[ultimoIDResp]("FEXResponse_LastID"),
+		xsdcontract.Resp[cotizacionExpoResp]("FEXResponse_Ctz"),
+		xsdcontract.Resp[permisoResp]("FEXResponse_CheckPermiso"),
+		xsdcontract.Resp[cbtesExpoResp]("FEXResponse_Cbte_Tipo"),
+		xsdcontract.Resp[tiposExpoResp]("FEXResponse_Tex"),
+		xsdcontract.Resp[incotermsResp]("FEXResponse_Inc"),
+		xsdcontract.Resp[idiomasResp]("FEXResponse_Idi"),
+		xsdcontract.Resp[unidadesResp]("FEXResponse_Umed"),
+		xsdcontract.Resp[monedasExpoResp]("FEXResponse_Mon"),
+		xsdcontract.Resp[opcionalesExpoResp]("FEXResponse_Opc"),
+		xsdcontract.Resp[paisesExpoResp]("FEXResponse_DST_pais"),
+		xsdcontract.Resp[cuitsPaisResp]("FEXResponse_DST_cuit"),
+		xsdcontract.Resp[monedasCotizadasResp]("FEXResponse_Mon_CON_COTIZACION"),
+		xsdcontract.Resp[ptosVentaExpoResp]("FEXResponse_PtoVenta"),
+		xsdcontract.Resp[actividadesExpoResp]("FEXResponse_Actividades"),
+	}, "../testdata/wsdl/wsfexv1.wsdl")
 }

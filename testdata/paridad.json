@@ -46,13 +46,44 @@
           ]
         }
       ]
+    },
+    {
+      "nombre": "wsfexv1",
+      "paqueteTS": "packages/facturacion",
+      "paqueteGo": "facturacion",
+      "wsdl": [
+        {
+          "archivo": "wsfexv1.wsdl",
+          "clientes": ["src/wsfex.ts"],
+          "implementadas": [
+            "FEXAuthorize",
+            "FEXGetCMP",
+            "FEXGetLast_CMP",
+            "FEXGetLast_ID",
+            "FEXCheck_Permiso",
+            "FEXDummy",
+            "FEXGetPARAM_Cbte_Tipo",
+            "FEXGetPARAM_Tipo_Expo",
+            "FEXGetPARAM_Incoterms",
+            "FEXGetPARAM_Idiomas",
+            "FEXGetPARAM_UMed",
+            "FEXGetPARAM_DST_pais",
+            "FEXGetPARAM_DST_CUIT",
+            "FEXGetPARAM_MON",
+            "FEXGetPARAM_MON_CON_COTIZACION",
+            "FEXGetPARAM_Ctz",
+            "FEXGetPARAM_PtoVenta",
+            "FEXGetPARAM_Opcionales",
+            "FEXGetPARAM_Actividades"
+          ]
+        }
+      ]
     }
   ],
   "pendientes": [
     "packages/agro/wsdl/wscpe.wsdl",
     "packages/agro/wsdl/wslpg.wsdl",
     "packages/cdc/wsdl/wscdc.wsdl",
-    "packages/facturacion/wsdl/wsfexv1.wsdl",
     "packages/fecred/wsdl/wsfecred.wsdl",
     "packages/mtxca/wsdl/wsmtxca.wsdl",
     "packages/padron/wsdl/a10.wsdl",

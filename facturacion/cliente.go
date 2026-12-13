@@ -23,6 +23,9 @@ type Config struct {
 	// WSFEEndpoint es una URL propia de WSFEv1 (proxy, mock). Tiene que ser
 	// https:// (http:// solo en loopback), sin usuario ni contraseña.
 	WSFEEndpoint string
+	// WSFEXEndpoint es una URL propia de WSFEX (exportación), con las mismas
+	// condiciones.
+	WSFEXEndpoint string
 	// ParamCacheTTL es cuánto se guardan en memoria las tablas de parámetros
 	// ([Client.TiposComprobante], [Client.Monedas], etc.). Por defecto, 24
 	// horas; un valor negativo desactiva el caché. Los puntos de venta y las
@@ -46,7 +49,8 @@ const paramCacheTTL = 24 * time.Hour
 // goroutines. Se crea con [New].
 type Client struct {
 	*arca.Base
-	wsfe     *service.Client
+	wsfe     servicio
+	wsfex    servicio
 	params   paramCache
 	cuit     int64
 	tope     float64
@@ -55,7 +59,7 @@ type Client struct {
 
 // New valida la configuración y crea un cliente. No usa la red.
 func New(cfg Config) (*Client, error) {
-	base, err := arca.New(cfg.Config, serviceWSFE)
+	base, err := arca.New(cfg.Config, serviceWSFE, serviceWSFEX)
 	if err != nil {
 		return nil, err
 	}
@@ -71,6 +75,10 @@ func New(cfg Config) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
+	wsfex, err := service.New(cfg.Config, endpointsWSFEX, cfg.WSFEXEndpoint, "wsfexEndpoint", namespaceWSFEX)
+	if err != nil {
+		return nil, err
+	}
 	ttl := cfg.ParamCacheTTL
 	if ttl == 0 {
 		ttl = paramCacheTTL
@@ -81,7 +89,8 @@ func New(cfg Config) (*Client, error) {
 	}
 	return &Client{
 		Base:     base,
-		wsfe:     wsfe,
+		wsfe:     servicio{wsfe, serviceWSFE, errorWSFE},
+		wsfex:    servicio{wsfex, serviceWSFEX, errorWSFEX},
 		params:   paramCache{ttl: ttl},
 		cuit:     cuit,
 		tope:     tope,
@@ -99,35 +108,49 @@ func (c *Client) contexto() contexto {
 type Estado struct {
 	// WSFE es el de WSFEv1 (mercado interno).
 	WSFE arca.ServiceStatus
+	// WSFEX es el de WSFEX (exportación).
+	WSFEX arca.ServiceStatus
 }
 
 // Status consulta el estado de los servidores de ARCA, sin autenticación.
 func (c *Client) Status(ctx context.Context) Estado {
-	s := service.StatusOf(ctx, service.Check{Name: "wsfe", Dummy: func(ctx context.Context) (arca.ServerStatus, error) {
-		res, err := c.llamarWSFE(ctx, "FEDummy", nil, soap.Consulta)
-		if err != nil {
-			return arca.ServerStatus{}, err
-		}
-		return service.ParseServerStatus(res, "FEDummy")
-	}})
-	return Estado{WSFE: s[0]}
+	s := service.StatusOf(ctx, c.wsfe.check("FEDummy"), c.wsfex.check("FEXDummy"))
+	return Estado{WSFE: s[0], WSFEX: s[1]}
 }
 
-// llamarWSFE llama a un método de WSFEv1, un servicio ASMX con
-// elementFormDefault="qualified". La respuesta queda como texto: la convierte
+// servicio es uno de los dos web services: los dos son ASMX con
+// elementFormDefault="qualified". Las respuestas quedan como texto: las convierte
 // el schema de cada operación.
-func (c *Client) llamarWSFE(ctx context.Context, method string, params []*xmlutil.Element, kind soap.Kind) (*xmlutil.Element, error) {
-	return c.wsfe.Call(ctx, method, params, soap.ArcaOptions{
+type servicio struct {
+	cliente *service.Client
+	// nombre es el del ticket de acceso.
+	nombre string
+	// errorDe devuelve el error con el que ARCA rechazó el pedido, o nil.
+	errorDe func(*xmlutil.Element) error
+}
+
+func (s servicio) llamar(ctx context.Context, method string, params []*xmlutil.Element, kind soap.Kind) (*xmlutil.Element, error) {
+	return s.cliente.Call(ctx, method, params, soap.ArcaOptions{
 		Options:              soap.Options{Kind: kind, TextOnly: true},
 		Qualified:            true,
 		SOAPActionFromMethod: true,
 	})
 }
 
+func (s servicio) check(dummy string) service.Check {
+	return service.Check{Name: s.nombre, Dummy: func(ctx context.Context) (arca.ServerStatus, error) {
+		res, err := s.llamar(ctx, dummy, nil, soap.Consulta)
+		if err != nil {
+			return arca.ServerStatus{}, err
+		}
+		return service.ParseServerStatus(res, dummy)
+	}}
+}
+
 // auth devuelve el elemento Auth, que va primero en todos los pedidos, con un
-// ticket vigente de service.
-func (c *Client) auth(ctx context.Context, service string) (*xmlutil.Element, error) {
-	t, err := c.WSAA().AccessTicket(ctx, service)
+// ticket vigente del servicio.
+func (c *Client) auth(ctx context.Context, s servicio) (*xmlutil.Element, error) {
+	t, err := c.WSAA().AccessTicket(ctx, s.nombre)
 	if err != nil {
 		return nil, err
 	}
@@ -138,10 +161,11 @@ func (c *Client) auth(ctx context.Context, service string) (*xmlutil.Element, er
 	), nil
 }
 
-// consultar hace una consulta autenticada a WSFEv1 y decodifica la respuesta en
-// un T. req son los parámetros (nil si no lleva). Si ARCA responde con errores
-// devuelve un *WSFEError, o un *common.AuthError si son de autenticación.
-func consultar[T any](ctx context.Context, c *Client, method string, req any) (*T, error) {
+// consultar hace una consulta autenticada a un servicio y decodifica la
+// respuesta en un T. req son los parámetros (nil si no lleva). Si ARCA responde
+// con errores devuelve un *WSFEError, o un *common.AuthError si son de
+// autenticación.
+func consultar[T any](ctx context.Context, c *Client, s servicio, method string, req any) (*T, error) {
 	var params []*xmlutil.Element
 	if req != nil {
 		var err error
@@ -149,15 +173,20 @@ func consultar[T any](ctx context.Context, c *Client, method string, req any) (*
 			return nil, err
 		}
 	}
-	auth, err := c.auth(ctx, serviceWSFE)
+	auth, err := c.auth(ctx, s)
 	if err != nil {
 		return nil, err
 	}
-	res, err := c.llamarWSFE(ctx, method, append([]*xmlutil.Element{auth}, params...), soap.Consulta)
+	pedido := append([]*xmlutil.Element{auth}, params...)
+	if _, ok := req.(ultimoExpoReq); ok {
+		// FEXGetLast_CMP lleva los parámetros dentro de Auth.
+		pedido = []*xmlutil.Element{auth.Add(params...)}
+	}
+	res, err := s.llamar(ctx, method, pedido, soap.Consulta)
 	if err != nil {
 		return nil, err
 	}
-	if err := errorWSFE(res); err != nil {
+	if err := s.errorDe(res); err != nil {
 		return nil, err
 	}
 	out := new(T)
@@ -175,14 +204,17 @@ func erroresDe(res *xmlutil.Element) *WSFEError {
 	return nil
 }
 
-// errorWSFE es el error con el que ARCA rechazó el pedido, o nil.
-func errorWSFE(res *xmlutil.Element) error {
-	e := erroresDe(res)
+// errorWSFE es el error con el que WSFEv1 rechazó el pedido, o nil.
+func errorWSFE(res *xmlutil.Element) error { return errorDeNegocio(erroresDe(res), erroresAuthWSFE) }
+
+// errorDeNegocio devuelve e como error: nil si es nil, o un *common.AuthError si
+// tiene alguno de los códigos de autenticación.
+func errorDeNegocio(e *WSFEError, codigosAuth []int) error {
 	switch {
 	case e == nil:
 		return nil
-	case tieneCodigo(e.Errors, erroresAuthWSFE...):
-		return authErrorDe(e, erroresAuthWSFE)
+	case tieneCodigo(e.Errors, codigosAuth...):
+		return authErrorDe(e, codigosAuth)
 	}
 	return e
 }

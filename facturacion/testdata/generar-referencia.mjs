@@ -17,6 +17,7 @@ const F = await load('facturacion');
 const V = await load('validation');
 const C = await load('constants');
 const { resolverCbteTipo } = await load('cbte-tipo');
+const { ArcaFacturacion } = await load('arca');
 
 // mulberry32
 let seed = 20261213;
@@ -220,4 +221,111 @@ for (let t = 0; t < 1000; t++) {
 const resolver = [];
 for (let e = 0; e <= 17; e++) for (let r = 0; r <= 17; r++) resolver.push([e, r, err(() => resolverCbteTipo(e, r))]);
 
-process.stdout.write(JSON.stringify({ casos, detalles, tipos, resolver }) + '\n');
+// Exportación: lo que facturarExpo le pasa a FEXAuthorize.
+const itemExpo = () => {
+  const unidad = pick([1, 7, 7, 7, 0, 97, 99]);
+  const it = { descripcion: pick(['Vino', 'Servicio', 'Ñandú']), unidad, cantidad: 0, precioUnitario: 0 };
+  if (p(0.5)) it.codigo = 'A1';
+  if (unidad === 0) it.total = pick([0.5, 10, 33.335]);
+  else if (unidad === 97) it.total = pick([-20, 15.005]);
+  else if (unidad === 99) it.total = pick([-5.5, -0.125]);
+  else {
+    Object.assign(it, { cantidad: pick([1, 3, 2.5, 0.333333, 1000]), precioUnitario: importe() });
+    if (p(0.3)) it.bonificacion = pick([0.01, 0.5, 0.125]);
+  }
+  return it;
+};
+
+function expo() {
+  const t = pick([19, 19, 19, 20, 21]);
+  const tipoExpo = pick([1, 1, 2, 2, 4]);
+  const o = { ptoVta: int(1, 5), cbteTipo: t, tipoExpo, pais: pick([203, 212]), id: int(1, 99_999), cbteNro: int(1, 99_999) };
+  o.cliente = { nombre: 'ACME', domicilio: 'Rua 1' };
+  if (p(0.6)) o.cliente.cuitPais = 50000000059;
+  if (p(0.5) || !o.cliente.cuitPais) o.cliente.idImpositivo = '12-34';
+  o.moneda = pick(['DOL', 'DOL', '060', 'PES']);
+  if (o.moneda !== 'PES' && t === 19 && p(0.3)) {
+    o.canMisMonExt = pick(['S', 'S', 'N']);
+    if (o.canMisMonExt === 'N' || p(0.5)) o.cotizacion = 1015.5;
+  } else o.cotizacion = o.moneda === 'PES' ? 1 : pick([1015.5, 1390.1234567]);
+  o.items = Array.from({ length: int(1, 4) }, itemExpo);
+  if (t === 19 || p(0.5)) o.formaPago = 'Transferencia';
+  if ((t === 19 && tipoExpo === 1) || p(0.3)) o.incoterms = 'FOB';
+  if (o.incoterms && p(0.3)) o.incotermsDes = 'Free on board';
+  if (p(0.4)) o.idioma = int(1, 3);
+  const permisos = () => (o.permisos = Array.from({ length: int(1, 2) }, (_, i) => ({ idPermiso: `P${i}`, dstMerc: 203 })));
+  if (t === 19 && tipoExpo === 1) {
+    if (p(0.3)) o.permisoExistente = 'N';
+    else if (p(0.4)) (o.permisoExistente = 'S'), permisos();
+  } else if (tipoExpo === 1 && p(0.3)) permisos();
+  const asoc = (tipo) => ({ cbteTipo: tipo, cbtePuntoVta: 1, cbteNro: int(1, 99), cbteCuit: 20123456786 });
+  if (t !== 19 && (tipoExpo === 2 || p(0.5))) o.cbtesAsoc = [asoc(19)];
+  else if (t === 19 && p(0.2)) o.cbtesAsoc = [asoc(88), asoc(89)].slice(0, int(1, 2));
+  if (p(0.5)) o.fecha = '20261210';
+  if (t === 19 && p(0.3)) o.fechaPago = pick(['20261210', '20261220']);
+  if (p(0.1)) o.obsComerciales = 'obs com';
+  if (p(0.1)) o.obs = 'obs';
+  if (p(0.1)) o.opcionales = [{ id: '1', valor: 'x' }];
+  if (p(0.1)) o.actividades = [int(1, 999_999)];
+  return o;
+}
+
+const MUT_EXPO = [
+  (o) => (o.ptoVta = 0),
+  (o) => (o.cbteTipo = pick([0, 1, 19, 20, 21])),
+  (o) => (o.cbteTipo = pick([19, 20, 21])),
+  (o) => (o.tipoExpo = pick([0, 1, 2, 3, 4])),
+  (o) => (o.items = []),
+  (o) => (o.cliente.nombre = ''),
+  (o) => (o.cliente.domicilio = ''),
+  (o) => (o.cliente = { nombre: 'A', domicilio: 'B' }),
+  (o) => (o.cliente.cuitPais = -1),
+  (o) => (o.moneda = pick(['', 'PES', 'DOL'])),
+  (o) => (o.cotizacion = pick([1, 2, -1, 10_000, 9999.99])),
+  (o) => delete o.cotizacion,
+  (o) => (o.canMisMonExt = pick(['S', 'N', 'X'])),
+  (o) => (o.cbtesAsoc = Array.from({ length: int(1, 2) }, () => ({ cbteTipo: pick([19, 88, 89, 91, 993]), cbtePuntoVta: 1, cbteNro: 1, cbteCuit: 20123456786 }))),
+  (o) => delete o.cbtesAsoc,
+  (o) => delete o.formaPago,
+  (o) => delete o.incoterms,
+  (o) => (o.incotermsDes = 'x'),
+  (o) => (o.pais = 0),
+  (o) => (o.id = -1),
+  (o) => (o.cbteNro = -1),
+  (o) => (o.permisoExistente = pick(['S', 'N', 'X'])),
+  (o) => (o.permisos = [{ idPermiso: pick(['P1', '']), dstMerc: pick([203, -1]) }]),
+  (o) => delete o.permisos,
+  (o) => (o.fechaPago = pick(['20261201', '20261220'])),
+  (o) => (o.actividades = [0]),
+  (o) => o.items.length && (o.items[0].descripcion = ''),
+  (o) => o.items.length && (o.items[0].unidad = pick([0, 7, 97, 99])),
+  (o) => o.items.length && (o.items[0].cantidad = pick([0, -1, 1])),
+  (o) => o.items.length && (o.items[0].precioUnitario = pick([0, -1, 1])),
+  (o) => o.items.length && (o.items[0].bonificacion = pick([0, -1, 1, 1e7])),
+  (o) => o.items.length && (o.items[0].total = pick([-5, 5])),
+];
+
+const expos = [];
+while (expos.length < 1200) {
+  const o = expo();
+  if (expos.length % 3) for (let i = int(1, 2); i > 0; i--) pick(MUT_EXPO)(o);
+  const sdk = Object.assign(Object.create(ArcaFacturacion.prototype), {
+    wsaa: { now: () => ahora },
+    opts: (x) => x,
+    getAuth: async () => ({}),
+    wsfex: {
+      authorize: async (_, invoice) => {
+        expos.push({ o, ok: invoice });
+        return { fexResultAuth: { ...invoice, cae: '1', resultado: 'A' } };
+      },
+    },
+  });
+  try {
+    await sdk.facturarExpo(o);
+  } catch (e) {
+    if (!e.field) throw e;
+    expos.push({ o, field: e.field, error: e.message });
+  }
+}
+
+process.stdout.write(JSON.stringify({ casos, detalles, tipos, resolver, expos }) + '\n');

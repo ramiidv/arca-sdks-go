@@ -143,6 +143,15 @@ func TestRegistrarCAEA(t *testing.T) {
 	if _, err := c.RegistrarCAEA(t.Context(), facturacion.SolicitudCAEA{}); !errors.Is(err, common.ErrValidation) || len(tr.Calls()) != 0 {
 		t.Errorf("solicitud vacía: %v", err)
 	}
+
+	// Una respuesta con la cabecera pero sin detalles no dice si se informó.
+	const reg = "FECAEARegInformativo"
+	c, _ = cliente(t, respuestas{reg: {wsfe(reg, "<FeCabResp><Cuit>20123456786</Cuit><PtoVta>1</PtoVta><CbteTipo>6</CbteTipo><FchProceso>20261213223005</FchProceso><CantReg>1</CantReg><Resultado>A</Resultado></FeCabResp>")}})
+	d := facturacion.DetalleCAEA{Detalle: a.Detalle, CAEA: codCAEA, CbteFchHsGen: "20261210223005"}
+	_, err = c.RegistrarCAEA(t.Context(), facturacion.SolicitudCAEA{PtoVta: 1, CbteTipo: facturacion.FacturaB, Detalles: []facturacion.DetalleCAEA{d}})
+	if e := como[*facturacion.ResultadoIncierto](t, err); len(e.Intentos) != 1 {
+		t.Errorf("respuesta sin detalles: %+v", e)
+	}
 }
 
 func TestSinMovimiento(t *testing.T) {
@@ -163,6 +172,10 @@ func TestSinMovimiento(t *testing.T) {
 	_, _, err = informar(wsfe(inf, datos+"<Resultado>R</Resultado><Events><Evt><Code>7</Code><Msg>motivo</Msg></Evt></Events>"))
 	if e := como[*common.RechazoError](t, err); e.Operacion != inf || len(e.Observaciones) != 1 || !strings.Contains(e.Error(), "motivo") {
 		t.Errorf("rechazo: %+v", e)
+	}
+	_, _, err = informar(wsfe(inf, datos+"<Resultado>R</Resultado>"))
+	if e := como[*common.RechazoError](t, err); len(e.Observaciones) != 0 || strings.HasSuffix(e.Error(), ": ") {
+		t.Errorf("rechazo sin avisos: %+v", e)
 	}
 	if _, _, err = informar(errores(inf, "15000:x")); !errors.Is(err, facturacion.ErrWSFE) {
 		t.Errorf("con errores: %v", err)

@@ -247,11 +247,11 @@ func (c *Client) emitir(ctx context.Context, operacion, elemento string, req any
 	if err != nil {
 		return err
 	}
-	auth, err := c.auth(ctx, serviceWSFE)
+	auth, err := c.auth(ctx, c.wsfe)
 	if err != nil {
 		return err
 	}
-	res, err := c.llamarWSFE(ctx, operacion, []*xmlutil.Element{auth, {Name: elemento, Children: params}}, soap.Emision)
+	res, err := c.wsfe.llamar(ctx, operacion, []*xmlutil.Element{auth, {Name: elemento, Children: params}}, soap.Emision)
 	if err != nil {
 		if esIncierto(err) {
 			return newResultadoIncierto(operacion, intentos, err)
@@ -320,7 +320,7 @@ func (c *Client) SolicitarCAE(ctx context.Context, sol SolicitudCAE) (*Respuesta
 // UltimoComprobante devuelve el número del último comprobante autorizado para
 // el punto de venta y el tipo, o 0 si no hay ninguno.
 func (c *Client) UltimoComprobante(ctx context.Context, ptoVta int, tipo CbteTipo) (int64, error) {
-	r, err := consultar[ultimoResp](ctx, c, "FECompUltimoAutorizado", ultimoReq{PtoVta: ptoVta, CbteTipo: tipo})
+	r, err := consultar[ultimoResp](ctx, c, c.wsfe, "FECompUltimoAutorizado", ultimoReq{PtoVta: ptoVta, CbteTipo: tipo})
 	if err != nil {
 		return 0, err
 	}
@@ -330,7 +330,7 @@ func (c *Client) UltimoComprobante(ctx context.Context, ptoVta int, tipo CbteTip
 // ConsultarComprobante devuelve los datos que tiene ARCA de un comprobante. Si
 // no existe, el error es un [*WSFEError] con el código 602.
 func (c *Client) ConsultarComprobante(ctx context.Context, ptoVta int, tipo CbteTipo, nro int64) (*ComprobanteConsultado, error) {
-	r, err := consultar[consultarResp](ctx, c, "FECompConsultar", consultarReq{feCompConsReq{CbteTipo: tipo, CbteNro: nro, PtoVta: ptoVta}})
+	r, err := consultar[consultarResp](ctx, c, c.wsfe, "FECompConsultar", consultarReq{feCompConsReq{CbteTipo: tipo, CbteNro: nro, PtoVta: ptoVta}})
 	if err != nil {
 		return nil, err
 	}

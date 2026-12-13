@@ -1,5 +1,5 @@
 // Package facturacion es el cliente de factura electrónica de ARCA: WSFEv1
-// (mercado interno, con CAE y CAEA).
+// (mercado interno, con CAE y CAEA) y WSFEX (exportación).
 //
 //	client, err := facturacion.New(facturacion.Config{Config: arca.Config{
 //		CUIT:          "20123456786",
@@ -35,6 +35,12 @@
 // Para un mismo punto de venta y tipo, las emisiones tienen que ir de a una: dos
 // simultáneas obtendrían el mismo número y ARCA rechazaría la segunda.
 //
+// # Exportación
+//
+// [Client.FacturarExpo] emite los comprobantes E por WSFEX. Cada pedido lleva un
+// ID único por CUIT: las emisiones de exportación tienen que ir de a una por
+// CUIT.
+//
 // # Resultado de una emisión
 //
 // Las emisiones nunca se reintentan solas. Cada una termina de una de tres
@@ -46,6 +52,9 @@
 //     [RequiereRecuperacion] sea true.
 //   - Incierta: un [*ResultadoIncierto]. No se sabe si se emitió: hay que
 //     consultarlo con [Client.Recuperar].
+//
+// En exportación, el resultado incierto es un [*ResultadoInciertoExpo] y se
+// resuelve reenviando el mismo pedido.
 //
 // Los demás errores (validación, sin conexión) son anteriores al envío.
 package facturacion

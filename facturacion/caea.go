@@ -24,7 +24,7 @@ func (c *Client) ConsultarCAEA(ctx context.Context, periodo string, orden int) (
 }
 
 func (c *Client) caea(ctx context.Context, method, periodo string, orden int) (*CAEA, error) {
-	r, err := consultar[caeaResp](ctx, c, method, caeaReq{Periodo: periodo, Orden: orden})
+	r, err := consultar[caeaResp](ctx, c, c.wsfe, method, caeaReq{Periodo: periodo, Orden: orden})
 	if err != nil {
 		return nil, err
 	}
@@ -130,11 +130,11 @@ func (c *Client) InformarSinMovimientoCAEA(ctx context.Context, caea string, pto
 	if err != nil {
 		return nil, err
 	}
-	auth, err := c.auth(ctx, serviceWSFE)
+	auth, err := c.auth(ctx, c.wsfe)
 	if err != nil {
 		return nil, err
 	}
-	res, err := c.llamarWSFE(ctx, method, append([]*xmlutil.Element{auth}, params...), soap.Emision)
+	res, err := c.wsfe.llamar(ctx, method, append([]*xmlutil.Element{auth}, params...), soap.Emision)
 	if err != nil {
 		return nil, err
 	}
@@ -164,7 +164,7 @@ func (c *Client) InformarSinMovimientoCAEA(ctx context.Context, caea string, pto
 // ConsultarSinMovimientoCAEA devuelve los informes "sin movimiento" de un CAEA
 // para un punto de venta, o nil si no hay ninguno.
 func (c *Client) ConsultarSinMovimientoCAEA(ctx context.Context, caea string, ptoVta int) ([]SinMovimiento, error) {
-	r, err := consultar[sinMovConsResp](ctx, c, "FECAEASinMovimientoConsultar", sinMovConsultarReq{CAEA: caea, PtoVta: ptoVta})
+	r, err := consultar[sinMovConsResp](ctx, c, c.wsfe, "FECAEASinMovimientoConsultar", sinMovConsultarReq{CAEA: caea, PtoVta: ptoVta})
 	if err != nil {
 		return nil, sinResultadosComoVacio(err, sinMovimientos, sinResultados)
 	}

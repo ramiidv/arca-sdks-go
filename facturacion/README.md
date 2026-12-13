@@ -1,10 +1,11 @@
 # facturacion
 
-Factura electrónica de ARCA (ex AFIP) en Go: WSFEv1, con CAE y CAEA.
+Factura electrónica de ARCA (ex AFIP) en Go: WSFEv1 (mercado interno, con CAE y CAEA) y WSFEX (exportación).
 
 - Todos los comprobantes de WSFEv1: A, B, C, M, FCE MiPyME, recibos, liquidaciones y compra de bienes usados.
+- Facturas, notas de crédito y notas de débito de exportación (E).
 - Calcula el IVA, los totales, el número y la fecha a partir de los items.
-- Valida las reglas del [manual de WSFEv1](https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf) antes de enviar. El error dice qué validación no se cumple (por ejemplo, la 10163).
+- Valida las reglas de los manuales de [WSFEv1](https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf) y [WSFEX](https://www.arca.gob.ar/ws/documentacion/manuales/WSFEX-Manualparaeldesarrollador_V3.1.1_ARCA.pdf) antes de enviar. El error dice qué validación no se cumple (por ejemplo, la 10163).
 - Las emisiones nunca se reintentan solas. Si no se sabe cómo terminó una, el error trae lo necesario para averiguarlo.
 
 ## Instalación
@@ -13,7 +14,7 @@ Factura electrónica de ARCA (ex AFIP) en Go: WSFEv1, con CAE y CAEA.
 go get github.com/ramiidv/arca-sdks-go
 ```
 
-Hace falta Go 1.26 o posterior y un certificado digital de ARCA asociado al servicio `wsfe`:
+Hace falta Go 1.26 o posterior y un certificado digital de ARCA asociado al servicio `wsfe` (y a `wsfex` para exportación):
 
 - Homologación: [WSASS](https://wsass-homo.afip.gob.ar/wsass/portal/main.aspx).
 - Producción: [Administración de Certificados Digitales](https://www.afip.gob.ar/ws/documentacion/certificados.asp), con clave fiscal.
@@ -102,7 +103,7 @@ Si el comprobante no lleva `CbteNro` se usa el siguiente al último autorizado. 
 | --- | --- | --- |
 | Autorizada | La `Factura`, con su CAE | Sí |
 | Rechazada | `*common.RechazoError`, `*WSFEError` o `*common.AuthError` | No, salvo que `RequiereRecuperacion(err)` sea `true` |
-| Incierta | `*ResultadoIncierto` | Hay que averiguarlo con `Recuperar` |
+| Incierta | `*ResultadoIncierto`, o `*ResultadoInciertoExpo` en exportación | Hay que averiguarlo con `Recuperar` o, en exportación, [reenviar el pedido](#el-id-del-pedido) |
 
 Los demás errores son anteriores al envío: `*common.ValidationError` (datos inválidos) o un `*common.SoapError` con `Uncertain` en `false` (no hubo conexión).
 
@@ -138,6 +139,63 @@ El ejemplo completo está en [examples/facturacion/emision-segura](../examples/f
 
 Cancelar el `context` de una emisión ya enviada también deja el resultado incierto.
 
+## Exportación
+
+```go
+f, err := client.FacturarExpo(ctx, facturacion.ComprobanteExpo{
+	PtoVta:   3,
+	CbteTipo: facturacion.FacturaE,
+	TipoExpo: facturacion.ExpoBienes,
+	Pais:     212, // Estados Unidos (ver PaisesExpo)
+	Cliente: facturacion.ClienteExpo{
+		Nombre:    "ACME Corp",
+		Domicilio: "123 Main St, New York",
+		CUITPais:  55000002126, // ver CUITsPaisExpo
+	},
+	Moneda:     facturacion.MonedaDolares,
+	Cotizacion: 1200,
+	FormaPago:  "Transferencia a 30 días",
+	Incoterms:  "FOB",
+	Items: []facturacion.ItemExpo{
+		{Descripcion: "Vino tinto", Cantidad: 100, Unidad: 7, PrecioUnitario: 10, Bonificacion: 50},
+	},
+})
+```
+
+El punto de venta tiene que ser de "Comprobantes de Exportación - Web Services". Las notas de crédito y de débito se emiten con el mismo método, con `NotaCreditoE` o `NotaDebitoE` y los comprobantes en `CbtesAsoc`.
+
+El total de cada item es cantidad por precio, menos la bonificación. En las señas (`UnidadSena`), las bonificaciones generales (`UnidadBonificacion`) y los renglones sin cantidad (`UnidadSinCantidad`) va solo `Total`.
+
+### El ID del pedido
+
+WSFEX identifica cada pedido con un ID, único por CUIT. Sin `ID`, el SDK usa el siguiente al último. Por eso hay que emitir de a un comprobante de exportación **por CUIT**, no solo por punto de venta. Si dos emisiones usan el mismo ID, la segunda devuelve un `*ConflictoExpo`: no se autorizó, y se puede volver a emitir sin `ID`.
+
+Un resultado incierto se resuelve reenviando el mismo comprobante con el mismo ID. Si ARCA ya lo había autorizado, devuelve el CAE original, con `Reproceso` en `true`:
+
+```go
+f, err := client.FacturarExpo(ctx, cbte)
+if incierto, ok := errors.AsType[*facturacion.ResultadoInciertoExpo](err); ok {
+	i := incierto.Intento // se puede convertir a JSON
+	cbte.ID, cbte.CbteNro, cbte.Fecha = i.ID, i.CbteNro, i.Fecha
+	f, err = client.FacturarExpo(ctx, cbte)
+}
+```
+
+Para no perder el rastro si el proceso se corta, obtené el ID y el número con `UltimoIDExpo` y `UltimoComprobanteExpo`, y guardalos junto con la fecha antes de emitir.
+
+El ejemplo completo está en [examples/facturacion/exportacion](../examples/facturacion/exportacion/main.go).
+
+### Otros métodos de exportación
+
+| Método | Para qué |
+| --- | --- |
+| `AutorizarExpo` | Pedir el CAE de un comprobante ya armado |
+| `UltimoComprobanteExpo`, `UltimoIDExpo` | El último número y el último ID |
+| `ConsultarComprobanteExpo` | Los datos de un comprobante |
+| `VerificarPermisoExpo` | Si existe un permiso de embarque |
+| `CotizacionExpo`, `MonedasCotizadasExpo` | Las cotizaciones oficiales |
+| `TiposComprobanteExpo`, `TiposExpo`, `MonedasExpo`, `PaisesExpo`, `CUITsPaisExpo`, `IncotermsExpo`, `UnidadesMedidaExpo`, `IdiomasExpo`, `TiposOpcionalExpo`, `PuntosVentaExpo`, `ActividadesExpo` | Las tablas de WSFEX. No se guardan en memoria |
+
 ## CAEA
 
 El CAEA es solo para contingencias, y cada comprobante se informa con la fecha y la hora en que se generó (RG 5782).
@@ -159,7 +217,7 @@ El CAEA es solo para contingencias, y cada comprobante se informa con la fecha y
 | `Cotizacion` | La cotización oficial de una moneda |
 | `TiposComprobante`, `TiposConcepto`, `TiposDocumento`, `TiposIva`, `TiposTributo`, `TiposOpcional`, `Monedas`, `CondicionesIva`, `Actividades`, `Paises` | Las tablas de ARCA. Se guardan en memoria 24 horas (`Config.ParamCacheTTL`) |
 | `CantMaxRegistros` | Cuántos comprobantes admite un pedido |
-| `Status` | Si el servicio funciona. No usa el certificado |
+| `Status` | Si WSFEv1 y WSFEX funcionan. No usa el certificado |
 
 Las consultas se reintentan ante errores transitorios (`Config.Retries`).
 
@@ -171,7 +229,7 @@ En los comprobantes a consumidor final, exentos o monotributistas van también e
 
 ## Entornos
 
-| Entorno | WSFEv1 | WSAA |
+| Entorno | WSFEv1 y WSFEX | WSAA |
 | --- | --- | --- |
 | Homologación | `wswhomo.afip.gov.ar` | `wsaahomo.afip.gov.ar` |
 | Producción | `servicios1.afip.gov.ar` | `wsaa.afip.gov.ar` |

@@ -10,11 +10,19 @@ import (
 const (
 	serviceWSFE   = "wsfe"
 	namespaceWSFE = "http://ar.gov.afip.dif.FEV1/"
+
+	serviceWSFEX   = "wsfex"
+	namespaceWSFEX = "http://ar.gov.afip.dif.fexv1/"
 )
 
 var endpointsWSFE = common.ServiceEndpoints{
 	Testing:    "https://wswhomo.afip.gov.ar/wsfev1/service.asmx",
 	Production: "https://servicios1.afip.gov.ar/wsfev1/service.asmx",
+}
+
+var endpointsWSFEX = common.ServiceEndpoints{
+	Testing:    "https://wswhomo.afip.gov.ar/wsfexv1/service.asmx",
+	Production: "https://servicios1.afip.gov.ar/wsfexv1/service.asmx",
 }
 
 // CbteTipo es el tipo de comprobante (tabla FEParamGetTiposCbte de ARCA).
@@ -82,6 +90,37 @@ const (
 	ConceptoProductos           Concepto = 1
 	ConceptoServicios           Concepto = 2
 	ConceptoProductosYServicios Concepto = 3
+)
+
+// TipoExpo es lo que se exporta.
+type TipoExpo int
+
+// Tipos de exportación.
+const (
+	ExpoBienes    TipoExpo = 1
+	ExpoServicios TipoExpo = 2
+	ExpoOtros     TipoExpo = 4
+)
+
+// Idioma es el de un comprobante de exportación.
+type Idioma int
+
+// Idiomas.
+const (
+	IdiomaEspanol   Idioma = 1
+	IdiomaIngles    Idioma = 2
+	IdiomaPortugues Idioma = 3
+)
+
+// Unidades de medida de WSFEX que van sin cantidad ni precio unitario, con el
+// total explícito (validaciones 1775 y 1810).
+const (
+	// UnidadSinCantidad es un renglón sin unidad.
+	UnidadSinCantidad = 0
+	// UnidadSena es una seña o un anticipo: su total puede ser negativo.
+	UnidadSena = 97
+	// UnidadBonificacion es una bonificación: su total es negativo.
+	UnidadBonificacion = 99
 )
 
 // IvaTipo es el código de una alícuota de IVA.
@@ -175,6 +214,13 @@ var (
 	// corresponden o usuario no autorizado, 601 CUIT representada no incluida
 	// en el token.
 	erroresAuthWSFE = []int{600, 601}
+
+	// erroresInternosWSFEX (manual de WSFEX, "Errores de infraestructura"): 500
+	// aplicación, 501 base de datos, 502 y 505 transacción activa.
+	erroresInternosWSFEX = []int{500, 501, 502, 505}
+	// erroresAuthWSFEX (manual de WSFEX, "Errores generales"): 1000 usuario no
+	// autorizado, 1001 CUIT no incluida en las relaciones.
+	erroresAuthWSFEX = []int{1000, 1001}
 )
 
 // Clases de comprobante de WSFEv1, sin FCE.

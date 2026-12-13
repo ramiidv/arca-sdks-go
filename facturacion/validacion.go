@@ -151,7 +151,7 @@ func (ctx contexto) validar(c *Comprobante) error {
 		ctx.checkVtoPago,
 		checkConceptoBienesUsados,
 		func(c *Comprobante) error {
-			return checkMoneda("", "cotizacion", c.moneda(), c.Cotizacion, c.CanMisMonExt)
+			return checkMoneda(monedaWSFE, "", "cotizacion", c.moneda(), c.Cotizacion, c.CanMisMonExt)
 		},
 		ctx.checkReceptor,
 		checkTributos,
@@ -161,7 +161,7 @@ func (ctx contexto) validar(c *Comprobante) error {
 		checkPercepcionNoCategorizado,
 		ctx.checkCompradores,
 		checkPeriodoAsoc,
-		checkActividades,
+		func(c *Comprobante) error { return checkActividades(c.Actividades) },
 	} {
 		if err := check(c); err != nil {
 			return err
@@ -272,25 +272,37 @@ func (c *Comprobante) esAnulacion() bool {
 	return slices.Contains(c.Opcionales, Opcional{ID: opcionalAnulacion, Valor: "S"})
 }
 
+// validacionesMoneda son los códigos de las validaciones de moneda de cada
+// servicio.
+type validacionesMoneda struct {
+	formato                                            string
+	cotizacionPES, requerida, valores, soloExtranjeras int
+}
+
+var (
+	monedaWSFE  = validacionesMoneda{"MonCotiz Double 4+6", 10039, 10038, 10239, 10241}
+	monedaWSFEX = validacionesMoneda{"validación 1600", 1601, 1602, 1603, 1605}
+)
+
 // checkMoneda controla la moneda, la cotización (0: no se informó) y
-// CanMisMonExt (validaciones 10038, 10039, 10239 y 10241). cotiz es el nombre
-// del campo de la cotización y prefijo, el de los dos campos.
-func checkMoneda(prefijo, cotiz, moneda string, cotizacion float64, canMisMonExt string) error {
+// CanMisMonExt. cotiz es el nombre del campo de la cotización y prefijo, el de
+// los dos campos.
+func checkMoneda(v validacionesMoneda, prefijo, cotiz, moneda string, cotizacion float64, canMisMonExt string) error {
 	fCotiz, fCan := prefijo+cotiz, prefijo+"canMisMonExt"
 	switch {
 	case !esFinito(cotizacion) || cotizacion < 0:
 		return invalido(fCotiz, cotizacion, "%s debe ser un número mayor a 0", cotiz)
 	case cotizacion >= maxCotizacion:
-		return invalido(fCotiz, cotizacion, "%s tiene hasta 4 enteros (MonCotiz Double 4+6)", cotiz)
+		return invalido(fCotiz, cotizacion, "%s tiene hasta 4 enteros (%s)", cotiz, v.formato)
 	case canMisMonExt != "" && canMisMonExt != "S" && canMisMonExt != "N":
-		return invalido(fCan, canMisMonExt, `canMisMonExt debe ser "S" o "N" (validación 10239)`)
+		return invalido(fCan, canMisMonExt, `canMisMonExt debe ser "S" o "N" (validación %d)`, v.valores)
 	case moneda == MonedaPesos && cotizacion != 0 && cotizacion != 1:
-		return invalido(fCotiz, cotizacion, "con moneda PES %s debe ser 1 (validación 10039)", cotiz)
+		return invalido(fCotiz, cotizacion, "con moneda PES %s debe ser 1 (validación %d)", cotiz, v.cotizacionPES)
 	case moneda == MonedaPesos && canMisMonExt == "S":
-		return invalido(fCan, canMisMonExt, `canMisMonExt "S" solo aplica a moneda extranjera (validación 10241)`)
+		return invalido(fCan, canMisMonExt, `canMisMonExt "S" solo aplica a moneda extranjera (validación %d)`, v.soloExtranjeras)
 	case moneda != MonedaPesos && cotizacion == 0 && canMisMonExt != "S":
 		return invalido(fCotiz, nil,
-			`%s es requerido para moneda extranjera (salvo canMisMonExt "S", validación 10038)`, cotiz)
+			`%s es requerido para moneda extranjera (salvo canMisMonExt "S", validación %d)`, cotiz, v.requerida)
 	}
 	return nil
 }
@@ -669,8 +681,8 @@ func checkPeriodoAsoc(c *Comprobante) error {
 	return nil
 }
 
-func checkActividades(c *Comprobante) error {
-	for i, a := range c.Actividades {
+func checkActividades(actividades []int64) error {
+	for i, a := range actividades {
 		if a < 1 {
 			f := fmt.Sprintf("actividades[%d]", i)
 			return invalido(f, a, "%s debe ser un entero >= 1", f)
@@ -720,7 +732,7 @@ func (ctx contexto) validarDetalle(i int, d *Detalle, cbteTipo CbteTipo) error {
 	case d.MonCotiz == 0 && d.CanMisMonExt != "S":
 		return invalido(f+"monCotiz", nil, `monCotiz es requerido (salvo moneda extranjera con canMisMonExt "S")`)
 	}
-	if err := checkMoneda(f, "monCotiz", d.MonID, d.MonCotiz, d.CanMisMonExt); err != nil {
+	if err := checkMoneda(monedaWSFE, f, "monCotiz", d.MonID, d.MonCotiz, d.CanMisMonExt); err != nil {
 		return err
 	}
 	if err := ctx.checkIdentificacion(f+"docTipo", d.DocTipo, d.ImpTotal, cotizacionDe(d.MonID, d.MonCotiz)); err != nil {
