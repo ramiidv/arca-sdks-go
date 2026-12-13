@@ -114,12 +114,30 @@
           "implementadas": ["dummy", "getParameterCollectionByName"]
         }
       ]
+    },
+    {
+      "nombre": "wscdc",
+      "paqueteTS": "packages/cdc",
+      "paqueteGo": "cdc",
+      "wsdl": [
+        {
+          "archivo": "wscdc.wsdl",
+          "clientes": ["src/cdc-client.ts"],
+          "implementadas": [
+            "ComprobanteConstatar",
+            "ComprobanteDummy",
+            "ComprobantesModalidadConsultar",
+            "ComprobantesTipoConsultar",
+            "DocumentosTipoConsultar",
+            "OpcionalesTipoConsultar"
+          ]
+        }
+      ]
     }
   ],
   "pendientes": [
     "packages/agro/wsdl/wscpe.wsdl",
     "packages/agro/wsdl/wslpg.wsdl",
-    "packages/cdc/wsdl/wscdc.wsdl",
     "packages/fecred/wsdl/wsfecred.wsdl",
     "packages/mtxca/wsdl/wsmtxca.wsdl",
     "packages/sire/wsdl/sire-c2005.C2005_schema.xsd",
