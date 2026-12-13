@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"reflect"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -52,7 +53,7 @@ var (
 
 // field es la regla de un campo del struct, armada de sus etiquetas.
 type field struct {
-	index    int
+	index    []int  // camino del campo, para reflect.Value.FieldByIndex
 	api      string // nombre en los errores (el de la API de TS)
 	xmlName  string // elemento (el contenedor, si hay wrap)
 	wrap     string // nombre de cada ítem dentro del contenedor
@@ -108,21 +109,40 @@ func buildSpec(t reflect.Type, seen map[reflect.Type]*spec) (*spec, error) {
 	}
 	s := &spec{typ: t}
 	seen[t] = s
-	for i := range t.NumField() {
-		sf := t.Field(i)
-		if !sf.IsExported() || sf.Tag.Get("xml") == "-" {
-			continue
-		}
-		f, err := buildField(sf, i, seen)
-		if err != nil {
-			return nil, fmt.Errorf("schema: %s.%s: %w", t.Name(), sf.Name, err)
-		}
-		s.fields = append(s.fields, f)
+	if err := s.addFields(t, nil, seen); err != nil {
+		return nil, err
 	}
 	return s, nil
 }
 
-func buildField(sf reflect.StructField, index int, seen map[reflect.Type]*spec) (*field, error) {
+// addFields suma a s los campos de t, que está en el camino index. Los de un
+// struct embebido van en su lugar, como si fueran de t.
+func (s *spec) addFields(t reflect.Type, index []int, seen map[reflect.Type]*spec) error {
+	for i := range t.NumField() {
+		sf := t.Field(i)
+		path := append(slices.Clone(index), i)
+		if sf.Tag.Get("xml") == "-" {
+			continue
+		}
+		if sf.Anonymous && sf.Tag == "" && sf.Type.Kind() == reflect.Struct {
+			if err := s.addFields(sf.Type, path, seen); err != nil {
+				return err
+			}
+			continue
+		}
+		if !sf.IsExported() {
+			continue
+		}
+		f, err := buildField(sf, path, seen)
+		if err != nil {
+			return fmt.Errorf("schema: %s.%s: %w", t.Name(), sf.Name, err)
+		}
+		s.fields = append(s.fields, f)
+	}
+	return nil
+}
+
+func buildField(sf reflect.StructField, index []int, seen map[reflect.Type]*spec) (*field, error) {
 	f := &field{index: index, minLen: -1, maxLen: -1, maxItems: -1}
 	name, _, _ := strings.Cut(sf.Tag.Get("xml"), ",")
 	if name == "" {

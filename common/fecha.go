@@ -134,6 +134,30 @@ func (f Fecha) String() string { return fmt.Sprintf("%04d%02d%02d", f.anio, int(
 // ISO devuelve la fecha como YYYY-MM-DD.
 func (f Fecha) ISO() string { return fmt.Sprintf("%04d-%02d-%02d", f.anio, int(f.mes), f.dia) }
 
+// MarshalText devuelve la fecha como YYYYMMDD, o un texto vacío si es el valor
+// cero. Con esto una Fecha se puede guardar en JSON.
+func (f Fecha) MarshalText() ([]byte, error) {
+	if f.IsZero() {
+		return nil, nil
+	}
+	return []byte(f.String()), nil
+}
+
+// UnmarshalText lee una fecha YYYYMMDD o YYYY-MM-DD; un texto vacío es el
+// valor cero.
+func (f *Fecha) UnmarshalText(text []byte) error {
+	if len(text) == 0 {
+		*f = Fecha{}
+		return nil
+	}
+	g, err := ParseFecha(string(text))
+	if err != nil {
+		return err
+	}
+	*f = g
+	return nil
+}
+
 // Time devuelve el mediodía de Argentina (15:00 UTC) de f, en la zona de
 // Argentina: FechaDe(f.Time()) == f.
 func (f Fecha) Time() time.Time {

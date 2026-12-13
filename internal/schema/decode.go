@@ -89,7 +89,7 @@ func (d *decoder) node(el *xmlutil.Element, s *spec, path string, out reflect.Va
 	present := make([]bool, len(s.fields))
 	for i, f := range s.fields {
 		p := path + "." + f.api
-		fv := out.Field(f.index)
+		fv := out.FieldByIndex(f.index)
 		matches := el.All(f.xmlName)
 
 		if f.list {

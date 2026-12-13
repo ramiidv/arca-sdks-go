@@ -11,13 +11,47 @@
           "implementadas": ["loginCms"]
         }
       ]
+    },
+    {
+      "nombre": "wsfev1",
+      "paqueteTS": "packages/facturacion",
+      "paqueteGo": "facturacion",
+      "wsdl": [
+        {
+          "archivo": "wsfev1.wsdl",
+          "clientes": ["src/wsfe.ts"],
+          "implementadas": [
+            "FECAESolicitar",
+            "FECompUltimoAutorizado",
+            "FECompConsultar",
+            "FEDummy",
+            "FEParamGetTiposCbte",
+            "FEParamGetTiposConcepto",
+            "FEParamGetTiposDoc",
+            "FEParamGetCondicionIvaReceptor",
+            "FEParamGetTiposIva",
+            "FEParamGetTiposMonedas",
+            "FEParamGetTiposTributos",
+            "FEParamGetTiposOpcional",
+            "FEParamGetPtosVenta",
+            "FEParamGetActividades",
+            "FEParamGetTiposPaises",
+            "FEParamGetCotizacion",
+            "FECompTotXRequest",
+            "FECAEASolicitar",
+            "FECAEAConsultar",
+            "FECAEARegInformativo",
+            "FECAEASinMovimientoInformar",
+            "FECAEASinMovimientoConsultar"
+          ]
+        }
+      ]
     }
   ],
   "pendientes": [
     "packages/agro/wsdl/wscpe.wsdl",
     "packages/agro/wsdl/wslpg.wsdl",
     "packages/cdc/wsdl/wscdc.wsdl",
-    "packages/facturacion/wsdl/wsfev1.wsdl",
     "packages/facturacion/wsdl/wsfexv1.wsdl",
     "packages/fecred/wsdl/wsfecred.wsdl",
     "packages/mtxca/wsdl/wsmtxca.wsdl",

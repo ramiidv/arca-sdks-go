@@ -143,7 +143,7 @@ func (e *encoder) object(v reflect.Value, s *spec, path string) []*xmlutil.Eleme
 	var out []*xmlutil.Element
 	for _, f := range s.fields {
 		p := join(path, f.api)
-		fv := v.Field(f.index)
+		fv := v.FieldByIndex(f.index)
 		if absent(fv, f) {
 			if !f.opt {
 				e.add(p, p+" es requerido", nil)
@@ -205,7 +205,7 @@ func (e *encoder) value(v reflect.Value, f *field, path, name string) *xmlutil.E
 		if f.choice {
 			var present []string
 			for _, o := range f.sub.fields {
-				if !absent(v.Field(o.index), o) {
+				if !absent(v.FieldByIndex(o.index), o) {
 					present = append(present, o.api)
 				}
 			}

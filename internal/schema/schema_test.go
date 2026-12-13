@@ -856,3 +856,39 @@ func TestDecodeErrores(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+type baseEmbebida struct {
+	A string `xml:"A"`
+	B int    `xml:"B" arca:"opt"`
+}
+
+type conEmbebido struct {
+	Antes string `xml:"Antes"`
+	baseEmbebida
+	Despues string `xml:"Despues"`
+}
+
+func TestStructEmbebido(t *testing.T) {
+	els, err := Encode(conEmbebido{"1", baseEmbebida{"2", 3}, "4"}, "x", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var orden []string
+	for _, e := range els {
+		orden = append(orden, e.Name+"="+e.Text())
+	}
+	if got := strings.Join(orden, " "); got != "Antes=1 A=2 B=3 Despues=4" {
+		t.Errorf("orden: %s", got)
+	}
+	var out conEmbebido
+	if err := Decode((&xmlutil.Element{}).Add(els...), &out, "r", DecodeOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if out != (conEmbebido{"1", baseEmbebida{"2", 3}, "4"}) {
+		t.Errorf("decodificado: %+v", out)
+	}
+	shape, err := ShapeOf(reflect.TypeFor[conEmbebido]())
+	if err != nil || len(shape.Fields) != 4 || shape.Fields[1].Name != "A" {
+		t.Errorf("shape: %+v, %v", shape, err)
+	}
+}

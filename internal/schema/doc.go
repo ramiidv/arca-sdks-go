@@ -32,6 +32,10 @@
 //
 //	pattern='^\d{1,3}$',msg='letras, números y guiones'
 //
+// Los campos de un struct embebido sin etiquetas van en su lugar, como si
+// fueran del struct que lo contiene: sirve para los tipos que en el XSD
+// extienden a otro.
+//
 // Las reglas se leen una vez por tipo. Una etiqueta inválida es un error de
 // programación: Encode y Decode lo devuelven con el prefijo "schema: ".
 package schema
