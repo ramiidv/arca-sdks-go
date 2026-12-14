@@ -14,8 +14,9 @@ import (
 )
 
 // EsIncierto dice si err, de una operación que modifica algo en ARCA, deja el
-// resultado incierto: se cortó la conexión, venció el tiempo o la respuesta no
-// se pudo leer, y la operación pudo haberse registrado. Antes de repetirla,
+// resultado incierto: se cortó la conexión, venció el tiempo, la respuesta no se
+// pudo leer o trae errores junto con un resultado que no es un rechazo, y la
+// operación pudo haberse registrado. Antes de repetirla,
 // consultá el estado con [Client.ConsultarCtaCte] o
 // [Client.ConsultarHistorialEstadosCtaCte].
 func EsIncierto(err error) bool {
@@ -56,13 +57,18 @@ func errorDeAutenticacion(err error) error {
 }
 
 // errorDeARCA devuelve el error de una respuesta: un *common.RechazoError si es
-// una emisión con resultado R, un *common.ServiceError si trae otros errores, o
-// nil.
+// una emisión con resultado R, un *common.ResponseError incierto si es una emisión
+// con otro resultado y con errores, un *common.ServiceError si trae solo errores,
+// o nil.
 func errorDeARCA(res *xmlutil.Element, method string, kind soap.Kind) error {
 	errs := soap.ExtractServiceErrors(res, true)
 	obs := observaciones(res, method)
 	todos := slices.Concat(errs, obs)
-	if r := res.First("resultado"); kind == soap.Emision && r != nil && r.ScalarText(false) == "R" {
+	resultado := ""
+	if r := res.First("resultado"); kind == soap.Emision && r != nil {
+		resultado = strings.TrimSpace(r.ScalarText(false))
+	}
+	if resultado == "R" {
 		msg := "WSFECRED " + method + ": operación rechazada (resultado R)"
 		if len(todos) > 0 {
 			msg += ": " + soap.FormatServiceErrors(todos)
@@ -70,7 +76,12 @@ func errorDeARCA(res *xmlutil.Element, method string, kind soap.Kind) error {
 		return &common.RechazoError{ServiceError: common.ServiceError{Message: msg, Errors: errs}, Observaciones: obs, Operacion: method}
 	}
 	if slices.ContainsFunc(errs, func(d common.ServiceErrorDetail) bool { return d.Code != 0 || d.RawCode != "" }) {
-		return &common.ServiceError{Message: "WSFECRED " + method + ": " + soap.FormatServiceErrors(todos), Errors: todos}
+		msg := "WSFECRED " + method + ": " + soap.FormatServiceErrors(todos)
+		if resultado != "" {
+			// Sin los errores en Cause: un *common.ServiceError indica que ARCA no la procesó.
+			return &common.ResponseError{Message: msg + " (la respuesta también trae resultado " + resultado + ": verificá el estado antes de reintentar)", Uncertain: true}
+		}
+		return &common.ServiceError{Message: msg, Errors: todos}
 	}
 	return nil
 }
