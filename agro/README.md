@@ -1,9 +1,14 @@
 # agro
 
-Carta de Porte Electrónica de ARCA (ex AFIP) en Go, con el servicio WSCPE (RG 5017/2021): la de granos y la de derivados granarios.
+Servicios agropecuarios de ARCA (ex AFIP) en Go:
+
+- **WSCPE** (RG 5017/2021): Carta de Porte Electrónica, de granos y de derivados granarios.
+- **WSLPG**: liquidación primaria y secundaria de granos, y certificación.
+
+En los dos:
 
 - Valida los límites del servicio y las reglas del manual antes de enviar, e informa todos los problemas juntos.
-- Nunca reintenta una operación que crea o modifica una carta de porte, y avisa cuando no se sabe cómo terminó.
+- Nunca reintenta una operación que crea o modifica un comprobante, y avisa cuando no se sabe cómo terminó.
 
 El número de CTG lo asigna WSCPE al autorizar la carta de porte. El servicio WSCTG ya no existe.
 
@@ -13,7 +18,7 @@ El número de CTG lo asigna WSCPE al autorizar la carta de porte. El servicio WS
 go get github.com/ramiidv/arca-sdks-go
 ```
 
-Hace falta Go 1.26 o posterior y un certificado digital de ARCA asociado al servicio `wscpe`.
+Hace falta Go 1.26 o posterior y un certificado digital de ARCA asociado a los servicios que uses: `wscpe` y `wslpg`.
 
 - Homologación: [WSASS](https://wsass-homo.afip.gob.ar/wsass/portal/main.aspx).
 - Producción: [Administración de Certificados Digitales](https://www.afip.gob.ar/ws/documentacion/certificados.asp), con clave fiscal.
@@ -71,7 +76,7 @@ Con `TicketStorage`, el ticket de acceso se conserva entre reinicios. Conviene u
 
 `PDF` trae la constancia en base64. Si ARCA no la pudo generar, la operación queda hecha igual: `PDF` está vacío y `Advertencias` tiene el error 550. Se puede pedir más tarde con la consulta de la carta de porte.
 
-## Tipos de carta de porte
+## Carta de porte
 
 | Constante | Tipo |
 | --- | --- |
@@ -83,11 +88,11 @@ Con `TicketStorage`, el ticket de acceso se conserva entre reinicios. Conviene u
 | `TipoCPEEmisionDestinoDG` | 286, de derivados granarios emitida en destino |
 | `TipoCPEDuctosDG` | 287, ductos y otros medios terrestres |
 
-## Operaciones
+### Operaciones
 
 `Autorizar…` devuelve el detalle de la carta de porte, siempre con su CTG. Las demás devuelven un `CPEResultado`.
 
-### Granos
+#### Granos
 
 | Circuito | Métodos |
 | --- | --- |
@@ -97,7 +102,7 @@ Con `TicketStorage`, el ticket de acceso se conserva entre reinicios. Conviene u
 
 El arribo y la confirmación definitiva los informa el destino, con su CUIT y su certificado.
 
-### Derivados granarios
+#### Derivados granarios
 
 | Circuito | Métodos |
 | --- | --- |
@@ -111,7 +116,7 @@ El arribo y la confirmación definitiva los informa el destino, con su CUIT y su
 - La emitida en destino usa `ConfirmarArriboCPE` y, para editar, confirmar y desviar, los de automotor de derivados granarios.
 - No hay un método para autorizar cartas de porte por ductos: ARCA discontinuó esa operación.
 
-### Ediciones
+#### Ediciones
 
 En `EditarCPEAutomotor`, `EditarCPEFerroviaria` y las `EditarCPEConfirmada…` de granos, ARCA borra las CUIT opcionales que no se informan. Para mantenerlas, pasalas de nuevo o usá `PreservarIntervinientes`:
 
@@ -131,7 +136,7 @@ _, err := client.CPE.EditarCPEAutomotor(ctx, agro.EditarCPEAutomotorParams{
 
 Son dos llamadas: una consulta y la edición. Si otro sistema edita la carta de porte entre las dos, esos cambios se pisan. Si la consulta falla, la edición no se envía.
 
-## Consultas
+### Consultas
 
 | Método | Devuelve |
 | --- | --- |
@@ -145,7 +150,7 @@ Son dos llamadas: una consulta y la edición. Si otro sistema edita la carta de 
 
 Las listas vienen vacías si ARCA no encontró nada. Las consultas se reintentan ante errores transitorios (`Config.Retries`).
 
-### Tablas
+#### Tablas
 
 | Método | Devuelve |
 | --- | --- |
@@ -157,6 +162,52 @@ Las listas vienen vacías si ARCA no encontró nada. Las consultas se reintentan
 | `ConsultarLocalidadesProductor`, `ConsultarRenspa`, `ConsultarDomiciliosPorCUIT` | Campos, RENSPA y domicilios de una CUIT |
 
 `Status` informa si el servicio funciona. No usa el certificado.
+
+## Liquidación de granos
+
+Las operaciones de WSLPG están en `client.LPG`:
+
+```go
+ultimo, err := client.LPG.LiquidacionUltimoNroOrdenConsultar(ctx, 1)
+if err != nil {
+	return err
+}
+r, err := client.LPG.LiquidacionAutorizar(ctx, agro.LiquidacionAutorizarParams{
+	Liquidacion: agro.LiquidacionLPG{
+		PtoEmision: 1, NroOrden: ultimo + 1,
+		CUITComprador: "20123456786", NroActComprador: 40, NroIngBrutoComprador: 901234567,
+		CUITVendedor: "30712345671", NroIngBrutoVendedor: 900123,
+		CodTipoOperacion: "1", EsLiquidacionPropia: agro.No, EsCanje: "N",
+		ActuaCorredor: agro.No, LiquidaCorredor: agro.No,
+		CodPuerto: 14, CodGrano: 31, CampaniaPPal: 2526,
+		FechaPrecioOperacion: fechaPrecio, PrecioRefTn: 250000, AlicIVAOperacion: new(10.5),
+		CodGradoEnt: agro.GradoG2, ValGradoEnt: 1, FactorEnt: 100,
+		CodLocalidadProcedencia: 3, CodProvProcedencia: 1,
+		Certificados: certificados,
+	},
+	Deducciones: []agro.DeduccionLPG{{CodigoConcepto: "CO", ComisionGastosAdm: new(1.5), AlicuotaIVA: 21}},
+	Retenciones: []agro.RetencionLPG{{CodigoConcepto: "RG", BaseCalculo: new(7500000.0), Alicuota: 2}},
+})
+if err != nil {
+	return err // ver "Resultado incierto"
+}
+fmt.Println(r.Autorizacion.COE, r.Autorizacion.TotalNetoAPagar)
+```
+
+| Grupo | Operaciones | Consultas |
+| --- | --- | --- |
+| Liquidación primaria | `LiquidacionAutorizar`, `LPGAnularContraDocumento`, `AsociarLiquidacionAContrato` | `LiquidacionXCOEConsultar`, `LiquidacionXNroOrdenConsultar`, `LiquidacionUltimoNroOrdenConsultar`, `LiquidacionPorContratoConsultar` |
+| Anticipos | `LPGAutorizarAnticipo`, `LPGCancelarAnticipo` | Las de la liquidación primaria |
+| Ajustes | `LiquidacionAjustarUnificado`, `LiquidacionAjustarContrato` | `AjusteXCOEConsultar`, `AjusteXNroOrdenConsultar`, `AjustePorContratoConsultar` |
+| Liquidación secundaria | `LSGAutorizar`, `LSGAjustarXCOE`, `LSGAjustarXContrato`, `LSGAsociarAContrato`, `LSGAnularContraDocumento` | `LSGConsultarXCOE`, `LSGConsultarXNroOrden`, `LSGConsultarUltimoNroOrden`, `LSGConsultarXContrato` |
+| Certificación | `CGAutorizar`, `CGInformarCalidad`, `CGSolicitarAnulacion`, `CGConfirmarAnulacion` | `CGConsultarXCOE`, `CGConsultarXNroOrden`, `CGConsultarUltimoNroOrden`, `CGBuscarCTG`, `CGBuscarCertConSaldoDisponible` |
+| Tablas | | `ProvinciasConsultar`, `LocalidadXProvinciaConsultar`, `TipoGranoConsultar`, `PuertoConsultar`, `TipoActividadConsultar`, `TipoActividadRepresentadoConsultar`, `TipoOperacionXActividadConsultar`, `TipoDeduccionConsultar`, `TipoRetencionConsultar`, `TipoCertificadoDepositoConsultar`, `CodigoGradoReferenciaConsultar`, `CodigoGradoEntregadoXTipoGranoConsultar`, `CampaniasConsultar` |
+
+- **Número de orden:** las liquidaciones primarias, los anticipos, los ajustes y los contradocumentos comparten el contador del punto de emisión. La secundaria y la certificación tienen el suyo.
+- **Anulación:** una liquidación se anula con un contradocumento, que es otra liquidación con los mismos datos. Usa un número de orden y empieza en estado `PA`: el vendedor la acepta desde el sistema web.
+- **Certificación:** `CGAutorizar` lleva solo el bloque de su `TipoCertificado`. Si no interviene un corredor, `CUITCorredor` puede ser `SinCorredor`.
+- **Constancia en PDF:** el último parámetro de las consultas por COE la pide. Si ARCA no la pudo generar, `Advertencias` tiene el error 1021.
+- **Sin resultados:** las listas vienen vacías. Si se busca un solo comprobante y no existe, el error es un `*agro.ServiceError` con el código 600.
 
 ## Validación
 
@@ -171,7 +222,17 @@ Los datos se controlan antes de pedir el ticket. Además de los límites del ser
   - `CantidadUnidades` y `KgLitroM3`, solo si el embalaje no es a granel;
   - `FechaLote`, solo con `Lote`.
 
-`Validar`, en los datos de las autorizaciones, las ediciones de granos y las confirmaciones definitivas de granos, hace los mismos controles sin enviar nada.
+En la liquidación de granos:
+
+- Los ajustes llevan el crédito, el débito o los dos.
+- `CGAutorizar` lleva solo el bloque de su tipo de certificado.
+- En la calidad de una certificación va el grado, el factor o los dos. El valor del grado es obligatorio con FG y F1 a F3, y no va con G1 a G3.
+- En `LiquidacionAutorizar`:
+  - `EsLiquidacionPropia` es obligatorio si el comprador liquida una compraventa, y `ActuaCorredor`, si no es una liquidación propia;
+  - va el grado entregado, el factor o los dos, y el valor del grado, solo con el grado;
+  - el peso y la procedencia sin certificado van solo si no hay `Certificados`. El peso va siempre con la procedencia.
+
+`Validar`, en los datos de las autorizaciones, las ediciones de granos, las confirmaciones definitivas de granos, los ajustes y la calidad, hace los mismos controles sin enviar nada.
 
 ## Resultado incierto
 
@@ -184,17 +245,29 @@ if agro.EsIncierto(err) {
 }
 ```
 
-Si era una autorización:
+Si era una autorización de una carta de porte:
 
 1. Esperá unos segundos: ARCA puede seguir procesando el pedido.
 2. Consultá el último número de orden con `ConsultarUltNroOrden`. Si es menor que el que enviaste, no se autorizó: volvé a enviarla con el mismo número.
 3. Si es igual o mayor, consultá la carta de porte con ese número y compará el destino, los dominios y los pesos. Otro proceso pudo haber usado el número.
 
-Si era otra operación, consultá la carta de porte y revisá `Cabecera.Estado` y los datos que cambiaste.
+Si era otra operación sobre una carta de porte, consultá la carta de porte y revisá `Cabecera.Estado` y los datos que cambiaste.
 
 Cancelar el `context` de un pedido ya enviado también deja el resultado incierto.
 
-El [ejemplo completo](../examples/agro/carta-de-porte/main.go) hace estos pasos.
+En la liquidación de granos, los pasos son los mismos con estas consultas:
+
+| Operación | Último número de orden | Comprobante |
+| --- | --- | --- |
+| Liquidación, anticipo y contradocumento | `LiquidacionUltimoNroOrdenConsultar` | `LiquidacionXNroOrdenConsultar`. Si un contradocumento no aparece, `AjusteXNroOrdenConsultar` |
+| Ajuste | `LiquidacionUltimoNroOrdenConsultar` | `AjusteXNroOrdenConsultar` |
+| Liquidación secundaria, su ajuste y su contradocumento | `LSGConsultarUltimoNroOrden` | `LSGConsultarXNroOrden` |
+| Certificación | `CGConsultarUltimoNroOrden` | `CGConsultarXNroOrden` |
+| Asociación a un contrato | | `LiquidacionXCOEConsultar` (`Autorizacion.NumeroContrato`) o `LSGConsultarXCOE` (`Liquidacion.NroContrato`) |
+| Calidad de una certificación | | `CGConsultarXCOE` (`Primaria.Calidad`) |
+| Anulación de una certificación | | `CGConsultarXCOE` (`Autorizacion.Estado`). Consultala ante cualquier error |
+
+Los ejemplos de [carta de porte](../examples/agro/carta-de-porte/main.go) y de [liquidación](../examples/agro/liquidacion-granos/main.go) hacen estos pasos.
 
 ## Errores
 
@@ -206,7 +279,7 @@ El [ejemplo completo](../examples/agro/carta-de-porte/main.go) hace estos pasos.
 | `*common.SoapError` | Error de red o del servidor. En una operación, puede ser incierto |
 | `*common.ResponseError` | La respuesta no trae un dato obligatorio. En una operación, es incierto |
 
-En un `*agro.ServiceError`, `Uncertain` es `true` si la respuesta a una autorización trae errores y también la carta de porte; `ID` es el CTG.
+En un `*agro.ServiceError`, `Uncertain` es `true` si la respuesta a una operación que crea un comprobante trae errores y también el comprobante. `ID` es el CTG o el COE.
 
 Ante algunos errores, WSCPE responde con un SOAP Fault que trae más datos. `FaultDe` los devuelve:
 
@@ -218,7 +291,7 @@ if f := agro.FaultDe(err); f != nil {
 
 ## Entornos
 
-| Entorno | WSCPE | WSAA |
-| --- | --- | --- |
-| Homologación | `cpea-ws-qaext.afip.gob.ar` | `wsaahomo.afip.gov.ar` |
-| Producción | `cpea-ws.afip.gob.ar` | `wsaa.afip.gov.ar` |
+| Entorno | WSCPE | WSLPG | WSAA |
+| --- | --- | --- | --- |
+| Homologación | `cpea-ws-qaext.afip.gob.ar` | `fwshomo.afip.gov.ar` | `wsaahomo.afip.gov.ar` |
+| Producción | `cpea-ws.afip.gob.ar` | `serviciosjava.afip.gob.ar` | `wsaa.afip.gov.ar` |

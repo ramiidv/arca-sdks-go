@@ -79,7 +79,7 @@ type OrigenProductorCPE struct {
 type CoordenadasGPSCPE struct {
 	Latitud                 CoordenadaGMS `xml:"latitud"`
 	Longitud                CoordenadaGMS `xml:"longitud"`
-	UbicacionGeoreferencial string        `xml:"ubicacionGeoreferencial" arca:"opt"`
+	UbicacionGeoreferencial string        `xml:"ubicacionGeoreferencial" arca:"noVacio,opt"`
 }
 
 // SemillaCPE son los datos de la semilla.

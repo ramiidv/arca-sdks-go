@@ -64,3 +64,45 @@ func (e EstadoCPE) Descripcion() string {
 // AnularCUIT quita la CUIT que tiene la carta de porte. Va en una CUIT opcional de
 // una edición con PreservarIntervinientes.
 const AnularCUIT = "anular"
+
+// SiNo es "S" o "N". Vacío es que no se informa.
+type SiNo string
+
+// Valores de [SiNo].
+const (
+	Si SiNo = "S"
+	No SiNo = "N"
+)
+
+// Grado es el grado de un grano.
+type Grado string
+
+// Grados. G1 a G3 no llevan valor; los demás, sí.
+const (
+	GradoG1 Grado = "G1"
+	GradoG2 Grado = "G2"
+	GradoG3 Grado = "G3"
+	GradoFG Grado = "FG"
+	GradoF1 Grado = "F1"
+	GradoF2 Grado = "F2"
+	GradoF3 Grado = "F3"
+)
+
+// TipoCertificado es el tipo de una certificación de granos.
+type TipoCertificado string
+
+// Tipos de certificado.
+const (
+	CertificadoPrimaria      TipoCertificado = "P"
+	CertificadoRetiro        TipoCertificado = "R"
+	CertificadoTransferencia TipoCertificado = "T"
+	CertificadoPreexistente  TipoCertificado = "E"
+)
+
+// CertificadoElectronico es el único tipo de certificado de depósito que se
+// puede liquidar.
+const CertificadoElectronico = "332"
+
+// SinCorredor es la CUIT del corredor si no interviene ninguno, en
+// [CabeceraCG] y en [LSGAjustarXContratoParams].
+const SinCorredor = "0"

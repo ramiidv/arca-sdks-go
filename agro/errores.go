@@ -34,7 +34,8 @@ type ServiceError struct {
 	// Uncertain es true si la respuesta a una emisión trae errores y también el
 	// resultado: no se sabe si quedó hecha. Consultala antes de reintentar.
 	Uncertain bool
-	// ID es el número de CTG que vino en la respuesta, si vino.
+	// ID es el número de CTG (WSCPE) o el COE (WSLPG) que vino en la respuesta, si
+	// vino.
 	ID string
 }
 
@@ -170,6 +171,14 @@ func (s servicio) controlar(errs []common.ServiceErrorDetail, operacion, id stri
 		Operacion:    operacion,
 		Uncertain:    incierto,
 		ID:           id,
+	}
+}
+
+// respuestaSin es el error de una respuesta sin un dato imprescindible.
+func (s servicio) respuestaSin(operacion, dato string, kind soap.Kind) error {
+	return &common.ResponseError{
+		Message:   s.nombre + " " + operacion + ": la respuesta no tiene " + dato,
+		Uncertain: kind == soap.Emision,
 	}
 }
 

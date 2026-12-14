@@ -283,12 +283,72 @@
           }
         }
       ]
+    },
+    {
+      "nombre": "wslpg",
+      "paqueteTS": "packages/agro",
+      "paqueteGo": "agro",
+      "wsdl": [
+        {
+          "archivo": "wslpg.wsdl",
+          "clientes": ["src/lpg-client.ts"],
+          "implementadas": [
+            "ajustePorContratoConsultar",
+            "ajusteXCoeConsultar",
+            "ajusteXNroOrdenConsultar",
+            "asociarLiquidacionAContrato",
+            "campaniasConsultar",
+            "cgAutorizar",
+            "cgBuscarCertConSaldoDisponible",
+            "cgBuscarCtg",
+            "cgConfirmarAnulacion",
+            "cgConsultarUltimoNroOrden",
+            "cgConsultarXCoe",
+            "cgConsultarXNroOrden",
+            "cgInformarCalidad",
+            "cgSolicitarAnulacion",
+            "codigoGradoEntregadoXTipoGranoConsultar",
+            "codigoGradoReferenciaConsultar",
+            "dummy",
+            "liquidacionAjustarContrato",
+            "liquidacionAjustarUnificado",
+            "liquidacionAutorizar",
+            "liquidacionPorContratoConsultar",
+            "liquidacionUltimoNroOrdenConsultar",
+            "liquidacionXCoeConsultar",
+            "liquidacionXNroOrdenConsultar",
+            "localidadXProvinciaConsultar",
+            "lpgAnularContraDocumento",
+            "lpgAutorizarAnticipo",
+            "lpgCancelarAnticipo",
+            "lsgAjustarXCoe",
+            "lsgAjustarXContrato",
+            "lsgAnularContraDocumento",
+            "lsgAsociarAContrato",
+            "lsgAutorizar",
+            "lsgConsultarUltimoNroOrden",
+            "lsgConsultarXCoe",
+            "lsgConsultarXContrato",
+            "lsgConsultarXNroOrden",
+            "provinciasConsultar",
+            "puertoConsultar",
+            "tipoActividadConsultar",
+            "tipoActividadRepresentadoConsultar",
+            "tipoCertificadoDepositoConsultar",
+            "tipoDeduccionConsultar",
+            "tipoGranoConsultar",
+            "tipoOperacionXActividadConsultar",
+            "tipoRetencionConsultar"
+          ],
+          "excluidas": {
+            "liquidacionAnular": "Discontinuada por el manual (v1.21). La reemplaza lpgAnularContraDocumento.",
+            "lsgAnular": "Discontinuada por el manual (v1.22). La reemplaza lsgAnularContraDocumento."
+          }
+        }
+      ]
     }
   ],
-  "pendientes": [
-    "packages/agro/wsdl/wslpg.wsdl",
-    "packages/mtxca/wsdl/wsmtxca.wsdl"
-  ],
+  "pendientes": ["packages/mtxca/wsdl/wsmtxca.wsdl"],
   "exclusiones": [
     {
       "funcion": "legacyTls (LegacyTlsMode y el evento request:legacy-tls)",

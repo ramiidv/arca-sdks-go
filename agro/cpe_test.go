@@ -3,6 +3,7 @@ package agro_test
 import (
 	"context"
 	"errors"
+	"net/http"
 	"reflect"
 	"slices"
 	"strings"
@@ -83,28 +84,61 @@ func TestNew(t *testing.T) {
 	if _, err := agro.New(cfg); err == nil || !strings.Contains(err.Error(), "cpeEndpoint") {
 		t.Errorf("endpoint inválido: %v", err)
 	}
+	cfg.CPEEndpoint, cfg.LPGEndpoint = "", "http://example.com"
+	if _, err := agro.New(cfg); err == nil || !strings.Contains(err.Error(), "lpgEndpoint") {
+		t.Errorf("endpoint inválido: %v", err)
+	}
 }
 
 func TestStatus(t *testing.T) {
 	const ok = "<appserver>Ok</appserver><authserver>Ok</authserver><dbserver>Ok</dbserver>"
-	for url, cambio := range map[string]func(*agro.Config){
-		"https://cpea-ws-qaext.afip.gob.ar/wscpe/services/soap": nil,
-		"https://cpea-ws.afip.gob.ar/wscpe/services/soap":       func(c *agro.Config) { c.Production = true },
-		"https://proxy.local/wscpe":                             func(c *agro.Config) { c.CPEEndpoint = "https://proxy.local/wscpe" },
-	} {
-		c, tr := clienteCon(t, cambio, arcatest.NewTransport(respCPE("DummyResp", ok)))
-		s := c.Status(t.Context())
-		if !s.CPE.OK() {
-			t.Errorf("%s: %v", url, s.CPE.Err)
+	responder := func(r *arcatest.Request) (*http.Response, error) {
+		if strings.Contains(r.URL, "wscpe") {
+			return respCPE("DummyResp", ok)(r)
 		}
-		r := tr.Calls()[0]
-		if r.URL != url || r.SOAPAction != nsCPE+"dummy" || r.Method != "" || strings.Contains(r.Body, "auth") {
-			t.Errorf("%s: %+v", url, r)
+		return respLPG("dummyResp", "return", ok)(r)
+	}
+	for _, x := range []struct {
+		cambio   func(*agro.Config)
+		cpe, lpg string
+	}{
+		{nil, "https://cpea-ws-qaext.afip.gob.ar/wscpe/services/soap", "https://fwshomo.afip.gov.ar/wslpg/LpgService"},
+		{
+			func(c *agro.Config) { c.Production = true },
+			"https://cpea-ws.afip.gob.ar/wscpe/services/soap", "https://serviciosjava.afip.gob.ar/wslpg/LpgService",
+		},
+		{
+			func(c *agro.Config) {
+				c.CPEEndpoint, c.LPGEndpoint = "https://proxy.local/wscpe", "https://proxy.local/wslpg"
+			},
+			"https://proxy.local/wscpe", "https://proxy.local/wslpg",
+		},
+	} {
+		c, tr := clienteCon(t, x.cambio, arcatest.NewTransportFunc(responder))
+		if s := c.Status(t.Context()); !s.CPE.OK() || !s.LPG.OK() {
+			t.Errorf("%s: %v, %v", x.cpe, s.CPE.Err, s.LPG.Err)
+		}
+		pedidos := map[string]string{}
+		for _, r := range tr.Calls() {
+			pedidos[r.URL] = r.SOAPAction
+			if r.Method != "" || strings.Contains(r.Body, "auth") {
+				t.Errorf("%+v", r)
+			}
+		}
+		if want := map[string]string{x.cpe: nsCPE + "dummy", x.lpg: nsLPG + "dummy"}; !reflect.DeepEqual(pedidos, want) {
+			t.Errorf("%v", pedidos)
 		}
 	}
-	c, _ := cliente(t, arcatest.StatusReply(503, "", nil))
-	if s := c.Status(t.Context()); s.CPE.OK() || s.CPE.Err == nil {
-		t.Errorf("%+v", s.CPE)
+
+	// Un servicio caído no afecta al otro.
+	c, _ := clienteCon(t, nil, arcatest.NewTransportFunc(func(r *arcatest.Request) (*http.Response, error) {
+		if strings.Contains(r.URL, "wslpg") {
+			return arcatest.StatusReply(503, "", nil)(r)
+		}
+		return responder(r)
+	}))
+	if s := c.Status(t.Context()); !s.CPE.OK() || s.LPG.OK() || s.LPG.Err == nil {
+		t.Errorf("%+v", s)
 	}
 }
 

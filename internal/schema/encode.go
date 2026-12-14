@@ -324,6 +324,9 @@ func (e *encoder) scalar(v reflect.Value, f *field, path string) string {
 		} else {
 			s = strconv.FormatInt(v.Int(), 10)
 		}
+		if slices.Contains(f.values, s) {
+			return s
+		}
 		n, err := common.ValidateCUIT(s)
 		if err != nil {
 			var ve *common.ValidationError

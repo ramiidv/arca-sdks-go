@@ -81,7 +81,7 @@ type DatosCargaCPEDG struct {
 	// es a granel.
 	TipoEmbalaje int `xml:"tipoEmbalaje" arca:"min=1,max=99"`
 	// OtroEmbalaje va solo si el tipo de embalaje es "otro".
-	OtroEmbalaje string `xml:"otroEmbalaje" arca:"opt"`
+	OtroEmbalaje string `xml:"otroEmbalaje" arca:"noVacio,opt"`
 	// UnidadMedida es la unidad de medida (ver [CPE.ConsultarTiposEmbalaje]).
 	UnidadMedida int `xml:"unidadMedida" arca:"min=1,max=9"`
 	// CantidadUnidades y KgLitroM3 no van si el embalaje es a granel.
@@ -234,7 +234,7 @@ type EditarCPEDGAutomotorParams struct {
 	CodDerivadoGranario    *int                 `xml:"codDerivadoGranario" arca:"min=0,max=999,opt"`
 	UnidadMedida           int                  `xml:"unidadMedida" arca:"min=1,max=9,opt"`
 	TipoEmbalaje           int                  `xml:"tipoEmbalaje" arca:"min=1,max=99,opt"`
-	OtroEmbalaje           string               `xml:"otroEmbalaje" arca:"opt"`
+	OtroEmbalaje           string               `xml:"otroEmbalaje" arca:"noVacio,opt"`
 	CantidadUnidades       int                  `xml:"cantidadUnidades" arca:"min=1,max=99999,opt"`
 	KgLitroM3              int                  `xml:"kgLitroM3" arca:"min=1,max=99999,opt"`
 	Intervinientes         *IntervinientesCPEDG `xml:"intervinientes" arca:"opt"`
@@ -266,7 +266,7 @@ type EditarCPEDGFerroviariaParams struct {
 	CodDerivadoGranario    *int                            `xml:"codDerivadoGranario" arca:"min=0,max=999,opt"`
 	UnidadMedida           int                             `xml:"unidadMedida" arca:"min=1,max=9,opt"`
 	TipoEmbalaje           int                             `xml:"tipoEmbalaje" arca:"min=1,max=99,opt"`
-	OtroEmbalaje           string                          `xml:"otroEmbalaje" arca:"opt"`
+	OtroEmbalaje           string                          `xml:"otroEmbalaje" arca:"noVacio,opt"`
 	CantidadUnidades       int                             `xml:"cantidadUnidades" arca:"min=1,max=99999,opt"`
 	KgLitroM3              int                             `xml:"kgLitroM3" arca:"min=1,max=99999,opt"`
 	Intervinientes         *IntervinientesFerroviariaCPEDG `xml:"intervinientes" arca:"opt"`

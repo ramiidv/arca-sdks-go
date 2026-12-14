@@ -948,3 +948,19 @@ func TestDecodeTolerant(t *testing.T) {
 		}
 	}
 }
+
+func TestEncodeValoresDeCUIT(t *testing.T) {
+	type R struct {
+		A string `xml:"a" arca:"cuit,values=0"`
+		B string `xml:"b" arca:"cuit,opt"`
+	}
+	if got := encode(t, R{A: "0"}); got != "a(0)" {
+		t.Error(got)
+	}
+	if got := encode(t, R{A: "20-12345678-6"}); got != "a(20123456786)" {
+		t.Error(got)
+	}
+	if _, err := Encode(R{A: "1", B: "0"}, "op", nil); err == nil || !strings.Contains(err.Error(), "a:") || !strings.Contains(err.Error(), "b:") {
+		t.Error(err)
+	}
+}

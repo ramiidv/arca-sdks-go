@@ -63,16 +63,9 @@ func (c *CPE) llamar(ctx context.Context, operacion string, params []*xmlutil.El
 	}
 	r := res.All("respuesta")
 	if len(r) != 1 || (!r[0].IsObject() && r[0].HasText()) {
-		return nil, respuestaSin(operacion, "<respuesta>", opts.Kind)
+		return nil, servicioCPE.respuestaSin(operacion, "<respuesta>", opts.Kind)
 	}
 	return r[0], nil
-}
-
-func respuestaSin(operacion, dato string, kind soap.Kind) error {
-	return &common.ResponseError{
-		Message:   servicioCPE.nombre + " " + operacion + ": la respuesta no tiene " + dato,
-		Uncertain: kind == soap.Emision,
-	}
 }
 
 // pedir hace un pedido autenticado.
@@ -159,7 +152,7 @@ func pedirDetalle[T any, D detalle[T]](ctx context.Context, c *CPE, operacion st
 		return nil, err
 	}
 	if D(r).nroCTG() == "" {
-		return nil, respuestaSin(operacion, "cabecera.nroCTG", kind)
+		return nil, servicioCPE.respuestaSin(operacion, "cabecera.nroCTG", kind)
 	}
 	D(r).advertir(advertencias)
 	return r, nil

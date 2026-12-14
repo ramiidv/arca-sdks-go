@@ -68,8 +68,8 @@ func fecha(t *testing.T, s string) common.Fecha {
 type operacionWSDL struct{ pedido, respuesta, soapAction string }
 
 var (
-	mensajeRE   = regexp.MustCompile(`(?s)<wsdl:message name="(\w+)">\s*<wsdl:part element="\w+:(\w+)"`)
-	operacionRE = regexp.MustCompile(`(?s)<wsdl:operation name="(\w+)">\s*<wsdl:input message="\w+:(\w+)".*?<wsdl:output message="\w+:(\w+)"`)
+	mensajeRE   = regexp.MustCompile(`(?s)<wsdl:message name="(\w+)">\s*<wsdl:part [^>]*element="\w+:(\w+)"`)
+	operacionRE = regexp.MustCompile(`(?s)<wsdl:operation name="(\w+)">\s*(?:<wsdl:documentation>[^<]*</wsdl:documentation>\s*)?<wsdl:input message="\w+:(\w+)".*?<wsdl:output message="\w+:(\w+)"`)
 	soapRE      = regexp.MustCompile(`(?s)<wsdl:operation name="(\w+)">\s*<soap:operation soapAction="([^"]*)"`)
 )
 
@@ -114,7 +114,7 @@ func metodos(t *testing.T, api any) []metodo {
 				for j := 2; j < m.Type.NumIn(); j++ {
 					arg := reflect.New(m.Type.In(j)).Elem()
 					completar(t, arg, "", "cuit")
-					args = append(args, arg)
+					args = append(args, reflect.ValueOf(conReglasLPG(arg.Interface())))
 				}
 				res := m.Func.Call(args)
 				err, _ := res[1].Interface().(error)
@@ -123,6 +123,24 @@ func metodos(t *testing.T, api any) []metodo {
 		})
 	}
 	return out
+}
+
+// conReglasLPG quita los datos de un pedido completo de WSLPG que no pueden ir
+// juntos.
+func conReglasLPG(p any) any {
+	switch p := p.(type) {
+	case agro.CGAutorizarParams:
+		p.RetiroTransferencia, p.Preexistente, p.PreexistenteFusion = nil, nil, nil
+		return p
+	case agro.LiquidacionAutorizarParams:
+		l := &p.Liquidacion
+		l.PesoNetoSinCertificado, l.CodLocalidadProcedenciaSinCertificado, l.CodProvProcedenciaSinCertificado = 0, 0, nil
+		return p
+	case agro.CGInformarCalidadParams:
+		p.Calidad.ValorGrado = 0
+		return p
+	}
+	return p
 }
 
 // conFormato son los valores de los campos que tienen un formato propio o reglas
@@ -179,6 +197,9 @@ func completar(t *testing.T, v reflect.Value, nombre, etiqueta string) {
 			if n, err = strconv.Atoi(s); err != nil {
 				t.Fatalf("%s: %v", nombre, err)
 			}
+		}
+		if strings.Contains(etiqueta, "minEx") && limites["min"] != "0" {
+			n++
 		}
 		v.SetInt(int64(n))
 	case reflect.Float64:
