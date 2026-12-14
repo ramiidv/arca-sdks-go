@@ -145,6 +145,24 @@ cfg.Hooks = func(e common.Event) {
 
 La función puede recibir llamadas simultáneas.
 
+## Importes
+
+Los importes son `float64`, que representa sin pérdida los que admite ARCA: hasta 13 enteros y 2 decimales. El error aparece al acumular cuentas, así que tené cuidado con las que hacés antes de llamar al SDK:
+
+- Para sumar o prorratear, trabajá en centavos (`int64`) o con un tipo decimal, y convertí a `float64` al final.
+- Para redondear como ARCA, usá `common.RoundHalfEven(v, 2)`.
+- En una base de datos, guardalos como `NUMERIC` o `DECIMAL`, no como `FLOAT`.
+
+```go
+var centavos int64
+for _, l := range lineas {
+	centavos += l.Centavos
+}
+total := float64(centavos) / 100
+```
+
+`facturacion` calcula los totales a partir de los ítems. En `mtxca` los calculás vos, y el SDK los valida antes de enviar.
+
 ## Errores
 
 | Error | Cuándo |
