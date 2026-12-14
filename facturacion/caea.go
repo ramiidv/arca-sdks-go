@@ -45,7 +45,7 @@ func (c *Client) RegistrarCAEA(ctx context.Context, sol SolicitudCAEA) (*Respues
 	if err := validarCabecera(sol.PtoVta, sol.CbteTipo, len(sol.Detalles)); err != nil {
 		return nil, err
 	}
-	cc := c.contexto()
+	cc := c.contextoCAEA()
 	intentos := make([]Intento, len(sol.Detalles))
 	for i := range sol.Detalles {
 		d := &sol.Detalles[i]
@@ -85,6 +85,9 @@ func (c *Client) RegistrarCAEA(ctx context.Context, sol SolicitudCAEA) (*Respues
 //
 // generado es cuándo se generó el comprobante (RG 5782). Si cbte no lleva
 // Fecha, se usa la de generado, nunca la del informe.
+//
+// No controla Config.MontoIdentificacionConsumidorFinal: el comprobante ya se
+// emitió.
 func (c *Client) FacturarCAEA(ctx context.Context, caea string, cbte Comprobante, generado time.Time) (*Factura, error) {
 	if !catorceDigitosRE.MatchString(caea) {
 		return nil, invalido("caea", caea, "caea debe tener 14 dígitos")
@@ -96,7 +99,7 @@ func (c *Client) FacturarCAEA(ctx context.Context, caea string, cbte Comprobante
 	if cbte.Fecha.IsZero() {
 		cbte.Fecha = common.FechaDe(generado)
 	}
-	armado, err := c.preparar(ctx, &cbte)
+	armado, err := c.preparar(ctx, c.contextoCAEA(), &cbte)
 	if err != nil {
 		return nil, err
 	}

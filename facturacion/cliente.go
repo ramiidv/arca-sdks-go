@@ -33,7 +33,8 @@ type Config struct {
 	ParamCacheTTL time.Duration
 	// MontoIdentificacionConsumidorFinal es el total en pesos desde el que un
 	// comprobante a consumidor final sin identificar se rechaza sin consultar a
-	// ARCA. Por defecto, [common.MontoIdentificacionConsumidorFinal].
+	// ARCA, al autorizar con CAE. Por defecto,
+	// [common.MontoIdentificacionConsumidorFinal].
 	// math.Inf(1) desactiva el control. En moneda extranjera sin cotización no
 	// se controla: lo rechaza ARCA con el error 10015.
 	MontoIdentificacionConsumidorFinal float64
@@ -102,6 +103,14 @@ func New(cfg Config) (*Client, error) {
 // según el reloj de ARCA.
 func (c *Client) contexto() contexto {
 	return contexto{cuit: c.cuit, hoy: common.FechaDe(c.WSAA().Now()), tope: c.tope, tributos: c.tributos}
+}
+
+// contextoCAEA es el contexto sin el control del tope de identificación: un
+// comprobante de contingencia ya existe y hay que poder informarlo.
+func (c *Client) contextoCAEA() contexto {
+	cc := c.contexto()
+	cc.tope = math.Inf(1)
+	return cc
 }
 
 // Estado es el de los servicios de factura electrónica.

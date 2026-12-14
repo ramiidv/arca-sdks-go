@@ -70,7 +70,7 @@ cbte.CondicionIVA = common.CondicionIvaResponsableInscripto
 
 `ResolverCbteTipo` dice qué factura corresponde (A, B o C) según la condición frente al IVA del emisor y del receptor.
 
-Un consumidor final tiene que estar identificado desde los $10.000.000 (RG 5700/2025). El SDK lo controla antes de enviar; el monto se cambia con `Config.MontoIdentificacionConsumidorFinal`.
+Un consumidor final tiene que estar identificado desde los $10.000.000 (RG 5700/2025). El SDK lo controla antes de pedir el CAE; el monto se cambia con `Config.MontoIdentificacionConsumidorFinal`. Al informar un comprobante con CAEA no lo controla, porque ya se emitió.
 
 ### Servicios
 

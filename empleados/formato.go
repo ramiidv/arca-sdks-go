@@ -165,16 +165,13 @@ func textoImporte(v float64, largo int) (s, motivo string) {
 	if v < 0 || math.IsInf(v, 0) || math.IsNaN(v) {
 		return "", fmt.Sprintf("debe ser un importe finito y no negativo (se recibió %s).", texto)
 	}
-	exactos := math.Abs(v * 100) // Abs: -0 se escribe como 0
-	centavos := math.Round(exactos)
-	// La tolerancia es relativa al importe, como en arca-sdks: cuanto más grande,
-	// más decimales de más se redondean al centavo en lugar de dar error (desde
-	// $ 5.000, todos).
-	if math.Abs(exactos-centavos) > 1e-6*max(1, exactos) {
-		return "", fmt.Sprintf("admite como máximo 2 decimales (se recibió %s).", texto)
-	}
-	if centavos >= 1<<53 { // desde acá un float64 no distingue los centavos
+	centavos := math.Round(math.Abs(v * 100)) // Abs: -0 se escribe como 0
+	if centavos >= 1<<53 {                    // desde acá un float64 no distingue los centavos
 		return "", "importe demasiado grande."
+	}
+	// La tolerancia cubre el error de una cuenta con float64, no decimales de más.
+	if math.Abs(v-centavos/100) > 1e-6*min(max(0.01, v), 1) {
+		return "", fmt.Sprintf("admite como máximo 2 decimales (se recibió %s).", texto)
 	}
 	digitos := strconv.FormatFloat(centavos, 'f', 0, 64)
 	if len(digitos) > largo {

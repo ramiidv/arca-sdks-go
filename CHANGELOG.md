@@ -2,6 +2,13 @@
 
 El módulo sigue [SemVer](https://semver.org/lang/es/). Mientras esté en v0, una versión menor puede cambiar la API.
 
+## Sin publicar
+
+- **facturacion:** `FacturarCAEA` y `RegistrarCAEA` ya no rechazan un comprobante a consumidor final sin identificar por alcanzar `MontoIdentificacionConsumidorFinal`. El comprobante ya se emitió y hay que poder informarlo. `mtxca` ya funcionaba así.
+- **empleados:** una `Retribucion` con más de 2 decimales es siempre un error. Antes, desde $5.000 se redondeaba al centavo sin avisar.
+
+Los dos cambios son diferencias con el SDK para TypeScript.
+
 ## 0.1.0
 
 Primera versión. Tiene las mismas operaciones que [arca-sdks](https://github.com/ramiidv/arca-sdks), el SDK para TypeScript.

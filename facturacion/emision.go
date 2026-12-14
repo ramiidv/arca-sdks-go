@@ -87,7 +87,7 @@ func fechaDe(s string) common.Fecha {
 //     [Client.Recuperar].
 //   - [*common.SoapError] con Uncertain en false: el pedido no llegó a ARCA.
 func (c *Client) Facturar(ctx context.Context, cbte Comprobante) (*Factura, error) {
-	armado, err := c.preparar(ctx, &cbte)
+	armado, err := c.preparar(ctx, c.contexto(), &cbte)
 	if err != nil {
 		return nil, err
 	}
@@ -166,8 +166,7 @@ func armar(cbte *Comprobante, nro int64, hoy common.Fecha, imp Importes, iva []A
 
 // preparar valida, calcula los importes y, recién después, consulta el número
 // si no viene: un dato inválido no gasta una consulta.
-func (c *Client) preparar(ctx context.Context, cbte *Comprobante) (*Armado, error) {
-	cc := c.contexto()
+func (c *Client) preparar(ctx context.Context, cc contexto, cbte *Comprobante) (*Armado, error) {
 	imp, iva, err := cc.validarYTotalizar(cbte)
 	if err != nil {
 		return nil, err
