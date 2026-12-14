@@ -2,7 +2,7 @@
 
 El módulo sigue [SemVer](https://semver.org/lang/es/). Mientras esté en v0, una versión menor puede cambiar la API.
 
-## Sin publicar
+## 0.2.0
 
 - **facturacion:** `FacturarCAEA` y `RegistrarCAEA` ya no rechazan un comprobante a consumidor final sin identificar por alcanzar `MontoIdentificacionConsumidorFinal`. El comprobante ya se emitió y hay que poder informarlo. `mtxca` ya funcionaba así.
 - **empleados:** una `Retribucion` con más de 2 decimales es siempre un error. Antes, desde $5.000 se redondeaba al centavo sin avisar.
