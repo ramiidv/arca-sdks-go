@@ -1,0 +1,169 @@
+# arca-sdks-go
+
+> SDK en Go para los web services de ARCA (ex AFIP): factura electrónica, padrones, constatación, FCE MiPyME, retenciones de IVA, carta de porte, liquidación de granos y altas de empleados. Maneja la autenticación (WSAA), valida los datos antes de enviar y nunca reintenta una emisión.
+
+Módulo: `github.com/ramiidv/arca-sdks-go` (Go 1.26 o posterior). Se instala con `go get github.com/ramiidv/arca-sdks-go`.
+
+## Reglas para escribir código con este SDK
+
+- Cada servicio es un paquete con `New(Config) (*Client, error)`. La configuración común va adentro: `facturacion.Config{Config: arca.Config{...}}`. La excepción es `empleados.New(Config) *Archivo`, que no usa la red.
+- Crear un cliente al iniciar y reutilizarlo: es seguro para uso concurrente.
+- `Cert` y `Key` son el contenido PEM, no la ruta al archivo. `CUIT` es un `string`, con o sin guiones.
+- `Production: false` (por defecto) es homologación. Cada certificado sirve solo en su entorno.
+- En producción, configurar siempre `TicketStorage`: sin él, un reinicio puede dejar el programa sin ticket por unos minutos (`*common.TicketVigenteError`).
+- Todas las llamadas reciben un `context.Context`. Cancelarlo con una emisión ya enviada deja el resultado incierto.
+- **Una emisión no se reintenta sin averiguar antes cómo terminó.** Ver "Resultado incierto".
+- Los importes son `float64`. Para redondear como ARCA: `common.RoundHalfEven(v, 2)`.
+- Las fechas sin hora son `common.Fecha`: `common.NewFecha(2026, time.March, 15)`, `common.ParseFecha("2026-03-15")`, `common.FechaDe(time.Now())` (en la zona de Argentina).
+- En los campos opcionales, el valor cero es "no informado". Si 0 es un valor válido, el campo es un puntero: `DocTipo: new(common.DocTipoCUIT)`. `new` con una expresión requiere Go 1.26.
+- Los nombres son los de ARCA, en castellano y con las siglas en mayúscula: `CUIT`, `CAE`, `CAEA`, `COE`.
+
+## Ejemplo
+
+```go
+client, err := facturacion.New(facturacion.Config{Config: arca.Config{
+	CUIT:          "20123456786",
+	Cert:          certPEM,
+	Key:           keyPEM,
+	Production:    false,
+	TicketStorage: wsaa.NewFileTicketStorage(".arca-tickets"),
+}})
+if err != nil {
+	return err
+}
+
+f, err := client.Facturar(ctx, facturacion.Comprobante{
+	PtoVta:   1,
+	CbteTipo: facturacion.FacturaB,
+	Items:    []facturacion.Item{{Total: 1210, IVA: facturacion.Iva21}},
+})
+if rechazo, ok := errors.AsType[*common.RechazoError](err); ok {
+	return fmt.Errorf("ARCA rechazó la factura: %v", rechazo.Observaciones)
+}
+if incierto, ok := errors.AsType[*facturacion.ResultadoIncierto](err); ok {
+	// esperar unos segundos y averiguar cómo terminó
+	r, err := client.Recuperar(ctx, incierto.Intento)
+	if err != nil {
+		return err
+	}
+	switch r.Estado {
+	case facturacion.Autorizado:
+		f = r.Factura
+	case facturacion.NoEmitido:
+		return errors.New("no se emitió: se puede reintentar con el mismo número")
+	default:
+		return errors.New("el número lo usó otro comprobante: revisar a mano")
+	}
+} else if err != nil {
+	return err
+}
+fmt.Println(f.CbteNro, f.CAE, f.CAEVencimiento)
+```
+
+## Configuración: `arca.Config`
+
+- Obligatorios: `CUIT`, `Cert`, `Key`. Con `WSAA` no hacen falta `Cert` ni `Key`.
+- `KeyPassphrase`, `Production`, `TicketStorage`.
+- `WSAA *wsaa.Client`: compartir la autenticación entre paquetes que usan el mismo certificado. `WSAA: otroCliente.WSAA()`.
+- `Timeout` (30 s), `Retries *int` (1, solo consultas), `RetryDelay *time.Duration` (1 s), `MaxResponseBytes` (50 MB).
+- `HTTPClient *http.Client`: proxy, mTLS o tests.
+- `Hooks common.EventHandler`: recibe `common.LoginEvent`, `CacheHitEvent`, `ClockSkewEvent`, `StorageErrorEvent`, `RequestStartEvent`, `RequestEndEvent`, `RequestRetryEvent` y `RequestErrorEvent`.
+- `TicketStorage` es una interfaz: `wsaa.NewFileTicketStorage(dir)` o una propia.
+
+## Errores
+
+Se distinguen con `errors.AsType[*common.X](err)`, o con `errors.Is` y `common.ErrAuth`, `ErrTicketVigente`, `ErrSoap`, `ErrService`, `ErrRechazo`, `ErrValidation` y `ErrResponse`. Todos cumplen `errors.Is(err, common.ErrArca)`.
+
+- `*common.ValidationError`: datos inválidos, no se envió nada. `Details []ValidationErrorDetail` con `Field` y `Message`.
+- `*common.AuthError`: falló el login. `Retryable`, `FaultCode`.
+- `*common.TicketVigenteError`: hay un ticket vigente que no está guardado. `RetryAfter`.
+- `*common.ServiceError`: errores de ARCA. `Errors []ServiceErrorDetail` con `Code` y `Msg`.
+- `*common.RechazoError`: ARCA rechazó una emisión. `Errors`, `Observaciones`, `Operacion`. También es un `*common.ServiceError`.
+- `*common.SoapError`: red, timeout, HTTP o SOAP Fault. `Uncertain`, `StatusCode`, `FaultCode`.
+- `*common.ResponseError`: respuesta con una forma inesperada. `Uncertain`.
+
+## Resultado incierto
+
+Si la conexión se corta después de enviar, ARCA pudo haber procesado la operación.
+
+- `facturacion` (WSFEv1 y CAEA): `*facturacion.ResultadoIncierto`. Se resuelve con `client.Recuperar(ctx, e.Intento)`. Si `facturacion.RequiereRecuperacion(err)` es `true`, también hay que llamarla.
+- `facturacion` (exportación): `*facturacion.ResultadoInciertoExpo`. Se resuelve con el mismo comprobante y los `ID`, `CbteNro` y `Fecha` de `e.Intento`: `FacturarExpo` devuelve el CAE original.
+- `mtxca`: `*mtxca.ResultadoIncierto`, con `Recuperar` y `RequiereRecuperacion`.
+- `fecred`, `sire` y `agro`: `EsIncierto(err)`. Se resuelve con una consulta; el README de cada paquete dice cuál.
+- Para no perder el rastro si el proceso se corta, guardar los datos del intento antes de enviar.
+
+## Paquetes
+
+### facturacion: WSFEv1 y WSFEX (servicios `wsfe` y `wsfex`)
+
+- Emitir: `Facturar(ctx, Comprobante) (*Factura, error)`, `NotaCredito(ctx, ComprobanteRef, Comprobante)`, `NotaDebito(ctx, ComprobanteRef, Comprobante)`, `FacturarExpo(ctx, ComprobanteExpo) (*FacturaExpo, error)`.
+- Sin red: `Armar(Comprobante) (*Armado, error)`, `URLQR(*Factura, *common.QROptions) (string, error)`.
+- `Item`: `Neto` (sin IVA) o `Total` (precio final), más `IVA` (`Iva21`, `Iva10Coma5`, etc.) o `Exento`.
+- Receptor: sin `DocTipo`, consumidor final. Con `DocTipo` y `DocNro`, `CondicionIVA` es obligatoria.
+- `Servicio` y `VtoPago` en los comprobantes de servicios.
+- `ResolverCbteTipo` da el tipo de factura según la condición frente al IVA del emisor y del receptor.
+- Sin `CbteNro` se usa el siguiente al último: emitir de a uno por punto de venta y tipo. En exportación, de a uno por CUIT.
+- CAEA: `SolicitarCAEA`, `ConsultarCAEA`, `FacturarCAEA`, `RegistrarCAEA`, `InformarSinMovimientoCAEA`, `ConsultarSinMovimientoCAEA`.
+- Bajo nivel, con los importes ya calculados: `SolicitarCAE`, `RegistrarCAEA`, `AutorizarExpo`.
+- Consultas: `UltimoComprobante`, `ConsultarComprobante`, `PuntosVenta`, `Cotizacion`, `TiposComprobante`, `Monedas`, `CondicionesIva`, `Status`, y las de exportación, que terminan en `Expo`.
+
+### mtxca: WSMTXCA (`wsmtxca`)
+
+- `Autorizar(ctx, Comprobante) (*ComprobanteAutorizado, error)`. Los importes los calcula quien llama.
+- `AutorizarAjusteIVA`, `AutorizarSinReglas`, `Validar`, `Recuperar`, `URLQR`.
+- CAEA: `SolicitarCAEA`, `InformarComprobanteCAEA`, `InformarAjusteIVACAEA`, `InformarCAEANoUtilizado`, `InformarCAEANoUtilizadoPtoVta`.
+- Usar `facturacion` si no hace falta informar los ítems.
+
+### padron: un servicio por padrón (`ws_sr_constancia_inscripcion`, `ws_sr_padron_a4`, `_a10`, `_a13`, `_a100`)
+
+- `Constancia(ctx, cuit)`, `Constancias(ctx, cuits)` (hasta 250), `PersonaA4`, `PersonaA10`, `PersonaA13`, `PersonaActivaA13`, `CUITsPorDocumento`, `Parametros`.
+- `padron.CondicionIVA(constancia)` deduce la condición frente al IVA, o devuelve `ErrSinCondicionIVA`.
+- Motivos para `errors.Is`: `ErrInexistente`, `ErrInactiva`, `ErrIDInvalido`, `ErrNoAutorizado`.
+
+### cdc: WSCDC (`wscdc`)
+
+- `Constatar(ctx, Comprobante) (*Constatacion, error)`. `r.Constatado()` dice si ARCA autorizó el comprobante; si no, el motivo está en `r.Observaciones`.
+- Tablas: `Modalidades`, `TiposComprobante`, `TiposDocumento`, `TiposOpcional`.
+
+### fecred: WSFECRED (`wsfecred`)
+
+- Operaciones: `AceptarFECred`, `RechazarFECred`, `RechazarNotaDC`, `InformarCancelacionTotalFECred`, `ModificarOpcionTransferencia`, `InformarFacturaAgtDptoCltv`.
+- Consultas: `ConsultarMontoObligadoRecepcion`, `ConsultarCtasCtes`, `ConsultarCtaCte`, `ConsultarComprobantes` y las tablas `ConsultarTipos...`.
+- Emitir una FCE se hace con `facturacion`.
+
+### sire: SIRE, formulario C2005 (`sire-ws`)
+
+- `Emitir(ctx, Certificado)`, `Anular(ctx, Anulacion)`, `Consultar(ctx, numero)` (`ErrNoConsta` si no existe), `ConsultarPorComprobante(ctx, ConsultaComprobante)`.
+- Informar siempre `CodigoTrazabilidad`: permite reconocer el certificado si el resultado es incierto.
+
+### agro: WSCPE (`wscpe`) y WSLPG (`wslpg`)
+
+- Carta de porte en `client.CPE`: `SiguienteNroOrden`, `AutorizarCPEAutomotor`, `AutorizarCPEFerroviaria`, `EditarCPEAutomotor`, `AnularCPE`, `ConfirmarArriboCPE`, `ConsultarCPEAutomotor`, etc.
+- Liquidación de granos en `client.LPG`: `LiquidacionAutorizar`, `LSGAutorizar`, `CGAutorizar`, `LiquidacionXCOEConsultar`, etc.
+- Al editar, ARCA borra las CUIT opcionales que no se informan: usar `PreservarIntervinientes`.
+
+### empleados: archivo de Simplificación Registral, sin red
+
+- `a := empleados.New(empleados.Config{})`, `a.Alta(Registro)`, `a.Baja`, `a.Modificacion`, `a.Generar() ([]byte, error)`. El archivo se sube a mano en ARCA.
+
+### arcatest: tests sin red
+
+- `arcatest.NewTransportByMethod(map[string][]arcatest.Reply)` simula las respuestas por operación; se usa con `HTTPClient: transport.Client()`.
+- `arcatest.FakeTicketStorage{}` evita el login. `arcatest.TestCert()` devuelve un certificado y su clave.
+- Respuestas: `XMLReply`, `FaultReply`, `StatusReply`, `ErrorReply`, `HangReply`, `RefusedReply`. `Response(elemento, contenido, namespace)` arma el XML.
+- Los pedidos enviados están en `transport.Calls()`.
+
+## Documentación
+
+- [README](https://github.com/ramiidv/arca-sdks-go/blob/main/README.md): primeros pasos, certificados, configuración y errores
+- [Referencia de la API](https://pkg.go.dev/github.com/ramiidv/arca-sdks-go)
+- [facturacion](https://github.com/ramiidv/arca-sdks-go/blob/main/facturacion/README.md)
+- [mtxca](https://github.com/ramiidv/arca-sdks-go/blob/main/mtxca/README.md)
+- [padron](https://github.com/ramiidv/arca-sdks-go/blob/main/padron/README.md)
+- [cdc](https://github.com/ramiidv/arca-sdks-go/blob/main/cdc/README.md)
+- [fecred](https://github.com/ramiidv/arca-sdks-go/blob/main/fecred/README.md)
+- [sire](https://github.com/ramiidv/arca-sdks-go/blob/main/sire/README.md)
+- [agro](https://github.com/ramiidv/arca-sdks-go/blob/main/agro/README.md)
+- [empleados](https://github.com/ramiidv/arca-sdks-go/blob/main/empleados/README.md)
+- [Ejemplos](https://github.com/ramiidv/arca-sdks-go/tree/main/examples)
+- [Cambios y diferencias con el SDK para TypeScript](https://github.com/ramiidv/arca-sdks-go/blob/main/CHANGELOG.md)

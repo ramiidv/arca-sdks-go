@@ -254,11 +254,20 @@ func (c *Client) AccessTicket(ctx context.Context, service string) (Ticket, erro
 		p = &pendingLogin{done: make(chan struct{})}
 		c.pending[service] = p
 		go func() {
+			defer func() {
+				// Un pánico de un TicketStorage propio, en esta goroutine,
+				// terminaría el proceso sin que nadie lo pueda atrapar. El
+				// valor no se informa: puede traer el ticket.
+				if recover() != nil {
+					p.err = common.NewAuthError("WSAA: pánico al buscar el ticket de acceso para el servicio \""+service+
+						"\". Revisá el TicketStorage configurado.", common.AuthErrorOptions{})
+				}
+				c.mu.Lock()
+				delete(c.pending, service)
+				c.mu.Unlock()
+				close(p.done)
+			}()
 			p.ticket, p.err = c.resolve(context.WithoutCancel(ctx), service)
-			c.mu.Lock()
-			delete(c.pending, service)
-			c.mu.Unlock()
-			close(p.done)
 		}()
 	}
 	c.mu.Unlock()

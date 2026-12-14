@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log"
 	"os"
 	"os/signal"
@@ -55,7 +56,11 @@ func run() error {
 	}
 
 	// Si quedó un intento de una ejecución anterior, hay que resolverlo primero.
-	if b, err := os.ReadFile(archivo); err == nil {
+	b, err := os.ReadFile(archivo)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err // puede haber un intento pendiente: no se emite sin leerlo
+	}
+	if err == nil {
 		var pendiente facturacion.Intento
 		if err := json.Unmarshal(b, &pendiente); err != nil {
 			return err
@@ -80,7 +85,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	b, err := json.Marshal(armado.Intento)
+	b, err = json.Marshal(armado.Intento)
 	if err != nil {
 		return err
 	}

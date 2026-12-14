@@ -124,12 +124,14 @@ func (e *Element) First(name string) *Element {
 	return nil
 }
 
-// names devuelve los nombres distintos de los hijos, en el orden en que
+// Names devuelve los nombres distintos de los hijos, en el orden en que
 // aparecen por primera vez (el orden de las claves del objeto en TypeScript).
-func (e *Element) names() []string {
+func (e *Element) Names() []string {
 	var out []string
+	seen := map[string]struct{}{}
 	for _, c := range e.Children {
-		if !slices.Contains(out, c.Name) {
+		if _, ok := seen[c.Name]; !ok {
+			seen[c.Name] = struct{}{}
 			out = append(out, c.Name)
 		}
 	}
@@ -145,7 +147,7 @@ func (e *Element) FindLocal(names ...string) string {
 	if !e.IsObject() {
 		return ""
 	}
-	keys := e.names()
+	keys := e.Names()
 	for _, name := range names {
 		if slices.Contains(keys, name) {
 			return name

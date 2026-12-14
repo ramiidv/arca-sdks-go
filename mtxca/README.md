@@ -146,6 +146,8 @@ if incierto, ok := errors.AsType[*mtxca.ResultadoIncierto](err); ok {
 - `NoEmitido`: no existe. Se puede reintentar **con el mismo número**.
 - `Conflicto`: ese número existe con otros datos, porque lo usó otra emisión.
 
+`Recuperar` reconoce la emisión por el número, el importe total, el receptor y la fecha. Si dos ventas iguales obtuvieron el mismo número por emitirse a la vez, no las puede distinguir, y las dos parecen autorizadas con el mismo CAE. Emitir [de a una](#numeración) lo evita.
+
 Después de un timeout conviene esperar unos segundos antes de llamarla: ARCA puede seguir procesando el pedido.
 
 Para no perder el rastro si el proceso se corta, guardá el intento antes de enviar:

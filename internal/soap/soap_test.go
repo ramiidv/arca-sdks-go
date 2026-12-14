@@ -551,3 +551,55 @@ type reqFunc func(*http.Request) (*http.Response, error)
 func (f reqFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 var _ io.Reader = brokenBody{}
+
+// Con la conexión ya abierta, un error de ruta no garantiza que el pedido no
+// haya llegado.
+func TestErrorDeRutaConLaConexionAbiertaEsIncierto(t *testing.T) {
+	for _, op := range []string{"read", "write"} {
+		client, _ := mock(t, failWith(&net.OpError{Op: op, Net: "tcp", Err: syscall.EHOSTUNREACH}))
+		se, _ := doCall(t, client, Options{Kind: Emision})
+		if se == nil || !se.Uncertain {
+			t.Errorf("%s: %+v", op, se)
+		}
+	}
+	// Un proxy inalcanzable: el pedido no salió.
+	client, _ := mock(t, failWith(&net.OpError{Op: "proxyconnect", Net: "tcp",
+		Err: &net.OpError{Op: "dial", Net: "tcp", Err: syscall.EHOSTUNREACH}}))
+	if se, _ := doCall(t, client, Options{Kind: Emision}); se == nil || se.Uncertain {
+		t.Errorf("proxyconnect: %+v", se)
+	}
+}
+
+// Un proxy puede devolver el pedido en su página de error.
+func TestElExtractoTapaLasCredenciales(t *testing.T) {
+	for _, body := range []string{
+		`<html>Bad gateway: <ar:Auth><ar:Token>SECRETO</ar:Token><ar:Sign>SECRETO</ar:Sign><ar:Cuit>1</ar:Cuit></ar:Auth></html>`,
+		`<pre>&lt;Auth&gt;&lt;token&gt;SECRETO&lt;/token&gt;&lt;sign&gt;SECRETO&lt;/sign&gt;</pre>`,
+		`<loginCms><in0 xsi:type="string">SECRETO</in0></loginCms>`,
+		`<x><loginCmsReturn>&lt;token&gt;SECRETO&lt;/token&gt;SECRETO</loginCmsReturn></x>`,
+		`<Auth><Token>SECRETO`,
+		"<TOKEN >\nSECRETO\n</TOKEN >",
+	} {
+		for _, status := range []int{502, 200} {
+			client, _ := mock(t, xmlResponse(body, status))
+			se, _ := doCall(t, client, Options{Kind: Emision})
+			if se == nil || !strings.Contains(se.ResponseBody, "[REDACTED]") {
+				t.Fatalf("%s: %+v", body, se)
+			}
+			if strings.Contains(se.Error()+se.ResponseBody, "SECRETO") {
+				t.Errorf("HTTP %d: el error muestra las credenciales: %s", status, se.Error())
+			}
+		}
+	}
+	if got := bodyExcerpt("<signature>a</signature><tokens>b</tokens>"); got != "<signature>a</signature><tokens>b</tokens>" {
+		t.Errorf("tapó de más: %s", got)
+	}
+}
+
+func TestHTTPClientConPanico(t *testing.T) {
+	client, _ := mock(t, func(*http.Request) (*http.Response, error) { panic("SECRETO") })
+	se, _ := doCall(t, client, Options{Kind: Emision})
+	if se == nil || !se.Uncertain || strings.Contains(se.Error(), "SECRETO") {
+		t.Errorf("err = %+v", se)
+	}
+}

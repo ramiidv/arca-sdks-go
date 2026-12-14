@@ -12,8 +12,12 @@ import (
 
 // Config es la configuración común de los SDK. CUIT es obligatoria, y también
 // Cert y Key salvo que se indique WSAA; en el resto, el valor cero usa el valor
-// por defecto. Al imprimirla con fmt o slog, la clave y su contraseña no
-// aparecen.
+// por defecto.
+//
+// Al imprimirla con fmt o slog, la clave y su contraseña no aparecen. Esa
+// protección no alcanza a una Config guardada en un campo no exportado de otro
+// struct, porque ahí fmt no usa sus métodos: no la conserves después de crear el
+// cliente.
 type Config struct {
 	// CUIT es la del contribuyente representado, con o sin guiones.
 	CUIT string

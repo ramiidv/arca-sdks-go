@@ -137,19 +137,7 @@ func ExtractMethodResult(doc *xmlutil.Element, method string, kind Kind, respons
 // childKeys son las claves del objeto de TS que no son atributos: los nombres
 // de los hijos y "#text" si tiene texto.
 func childKeys(e *xmlutil.Element) []string {
-	var keys []string
-	for _, c := range e.Children {
-		seen := false
-		for _, k := range keys {
-			if k == c.Name {
-				seen = true
-				break
-			}
-		}
-		if !seen {
-			keys = append(keys, c.Name)
-		}
-	}
+	keys := e.Names()
 	if e.HasText() {
 		keys = append(keys, "#text")
 	}

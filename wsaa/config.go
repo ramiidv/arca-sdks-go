@@ -40,8 +40,12 @@ const (
 )
 
 // Config es la configuración de [New]. Solo Cert y Key son obligatorios; en el
-// resto, el valor cero usa el valor por defecto. Al imprimirla con fmt o slog,
-// la clave y su contraseña no aparecen.
+// resto, el valor cero usa el valor por defecto.
+//
+// Al imprimirla con fmt o slog, la clave y su contraseña no aparecen. Esa
+// protección no alcanza a una Config guardada en un campo no exportado de otro
+// struct, porque ahí fmt no usa sus métodos: no la conserves después de crear el
+// cliente.
 type Config struct {
 	// Cert es el certificado X.509 en formato PEM.
 	Cert string

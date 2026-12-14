@@ -13,6 +13,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"slices"
 	"time"
 
@@ -89,7 +90,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile("cpe-"+cpe.Cabecera.NroCTG+".pdf", pdf, 0o600)
+	return os.WriteFile(filepath.Base("cpe-"+cpe.Cabecera.NroCTG+".pdf"), pdf, 0o600)
 }
 
 // autorizar autoriza una carta de porte. Si el resultado es incierto, la busca.

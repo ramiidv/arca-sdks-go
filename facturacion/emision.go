@@ -374,6 +374,10 @@ type Recuperacion struct {
 // receptor y la fecha. Si coinciden pero ARCA lo informa rechazado devuelve un
 // [*common.RechazoError], como la emisión.
 //
+// Dos emisiones iguales (mismo total, receptor y fecha) que hayan obtenido el
+// mismo número por enviarse a la vez no se pueden distinguir: emití de a una por
+// punto de venta y tipo.
+//
 // Después de un timeout conviene esperar unos segundos antes de llamar: ARCA
 // puede seguir procesando el pedido original.
 func (c *Client) Recuperar(ctx context.Context, intento Intento) (*Recuperacion, error) {

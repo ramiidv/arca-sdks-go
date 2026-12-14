@@ -132,3 +132,29 @@ func FuzzParse(f *testing.F) {
 		}
 	})
 }
+
+// TestLimiteDeAnidamiento: el mismo límite que fast-xml-parser, que admite 101
+// niveles. Sin él, recorrer el árbol agota la pila y termina el proceso.
+func TestLimiteDeAnidamiento(t *testing.T) {
+	anidado := func(n int) string { return strings.Repeat("<a>", n) + strings.Repeat("</a>", n) }
+	doc, err := Parse(anidado(101), ParseOptions{})
+	if err != nil {
+		t.Fatalf("101 niveles: %v", err)
+	}
+	doc.DocumentValue(true)
+	for _, n := range []int{102, 3_000_000} {
+		if _, err := Parse(anidado(n), ParseOptions{}); !IsSyntaxError(err) {
+			t.Errorf("%d niveles: quiero un error de sintaxis, obtuve %v", n, err)
+		}
+	}
+}
+
+func TestAtributoRepetido(t *testing.T) {
+	doc, err := Parse(`<a x="1" y="2" x="3"/>`, ParseOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := doc.First("a").Attrs; len(got) != 2 || got[0] != (Attr{"x", "3"}) || got[1] != (Attr{"y", "2"}) {
+		t.Errorf("atributos = %v", got)
+	}
+}

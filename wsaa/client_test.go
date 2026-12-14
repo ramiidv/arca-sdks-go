@@ -813,6 +813,26 @@ func TestHookConPanico(t *testing.T) {
 	})
 }
 
+type storageConPanico struct{ storageFijo }
+
+func (storageConPanico) Get(context.Context, string, func(error)) (*wsaa.Ticket, error) {
+	panic("SECRETO")
+}
+
+// El login corre en otra goroutine: un pánico ahí terminaría el proceso.
+func TestStorageConPanico(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		e := nuevo(t, wsaa.Config{TicketStorage: storageConPanico{}})
+		for range 2 { // la segunda no queda esperando a la primera
+			_, err := e.AccessTicket(t.Context(), "wsfe")
+			if !errors.Is(err, common.ErrAuth) || strings.Contains(err.Error(), "SECRETO") {
+				t.Errorf("err = %v", err)
+			}
+		}
+		e.logins(t, 0)
+	})
+}
+
 func TestConfig(t *testing.T) {
 	cert, key := arcatest.TestCert()
 	base := wsaa.Config{Cert: cert, Key: key}

@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"syscall"
@@ -170,7 +171,19 @@ func AbortedBeforeSend(method string, cause error) *common.SoapError {
 	}
 }
 
-func (c *call) attempt(ctx context.Context) (*xmlutil.Element, *common.SoapError) {
+// attempt hace un intento. Un pánico de un HTTPClient propio se informa como un
+// error: los SDK llaman también desde otras goroutines, donde terminaría el
+// proceso, y en una emisión se perdería que el resultado es incierto. El valor
+// del pánico no se informa, porque puede traer el pedido.
+func (c *call) attempt(ctx context.Context) (doc *xmlutil.Element, soapErr *common.SoapError) {
+	defer func() {
+		if recover() != nil {
+			doc, soapErr = nil, &common.SoapError{
+				Message:   "Pánico en el HTTPClient llamando a " + c.method,
+				Uncertain: true,
+			}
+		}
+	}()
 	reqCtx, cancel := context.WithTimeout(ctx, c.opts.timeout())
 	defer cancel()
 	timedOut := func() bool { return reqCtx.Err() != nil && ctx.Err() == nil }
@@ -233,7 +246,6 @@ func (c *call) attempt(ctx context.Context) (*xmlutil.Element, *common.SoapError
 
 	// SOAP no admite DTDs: con <!DOCTYPE no se parsea.
 	hasDoctype := xmlutil.HasDoctype(text)
-	var doc *xmlutil.Element
 	var parseErr error
 	if !hasDoctype {
 		doc, parseErr = xmlutil.Parse(text, xmlutil.ParseOptions{StripPrefixes: true})
@@ -257,8 +269,8 @@ func (c *call) attempt(ctx context.Context) (*xmlutil.Element, *common.SoapError
 		}
 	}
 
-	excerpt := bodyExcerpt(text)
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		excerpt := bodyExcerpt(text)
 		msg := fmt.Sprintf("HTTP %d: %s", resp.StatusCode, statusText(resp))
 		if excerpt != "" {
 			msg += " (respuesta: " + excerpt + ")"
@@ -282,6 +294,7 @@ func (c *call) attempt(ctx context.Context) (*xmlutil.Element, *common.SoapError
 			doctype = ", con declaración <!DOCTYPE, que no se procesa"
 		}
 		detail := "body vacío"
+		excerpt := bodyExcerpt(text)
 		if excerpt != "" {
 			detail = "respuesta: " + excerpt
 		}
@@ -345,6 +358,10 @@ func notSent(err error) bool {
 		return true
 	case errors.As(err, &opErr) && opErr.Op == "dial":
 		return true
+	case opErr != nil && (opErr.Op == "read" || opErr.Op == "write"):
+		// La conexión ya estaba abierta: un error de ruta en este punto no dice
+		// nada sobre si el pedido llegó.
+		return false
 	}
 	return errors.Is(err, syscall.ECONNREFUSED) || errors.Is(err, syscall.ENETUNREACH) || errors.Is(err, syscall.EHOSTUNREACH)
 }
@@ -400,9 +417,26 @@ func statusText(resp *http.Response) string {
 // excerptMax es el largo máximo del extracto del body en SoapError.ResponseBody.
 const excerptMax = 500
 
+// secretREs encuentran el contenido de los elementos con credenciales: el CMS
+// del login (in0), el ticket de la respuesta y el token y el sign de cada
+// pedido. También con el XML escapado, como lo muestra una página de error, y
+// sin la etiqueta de cierre si el body está cortado. loginCmsReturn va antes
+// porque adentro tiene un token y un sign.
+var secretREs = []*regexp.Regexp{secretRE("loginCmsReturn"), secretRE("in0"), secretRE("token"), secretRE("sign")}
+
+func secretRE(name string) *regexp.Regexp {
+	return regexp.MustCompile(`(?is)((?:<|&lt;)(?:[\w.-]+:)?` + name + `(?:\s.*?)?(?:>|&gt;)).*?` +
+		`((?:<|&lt;)/(?:[\w.-]+:)?` + name + `\s*(?:>|&gt;)|$)`)
+}
+
 // bodyExcerpt es un extracto del body para diagnosticar: los espacios
-// colapsados y hasta 500 caracteres (UTF-16, como en TS).
+// colapsados y hasta 500 caracteres (UTF-16, como en TS). Un proxy puede
+// devolver el pedido en su página de error: las credenciales se tapan, porque
+// el extracto va al mensaje del error y suele terminar en un log.
 func bodyExcerpt(text string) string {
+	for _, re := range secretREs {
+		text = re.ReplaceAllString(text, "${1}[REDACTED]${2}")
+	}
 	var b strings.Builder
 	space := false
 	for _, r := range text {

@@ -21,3 +21,9 @@ certs/
 coverage.out
 *.test
 homologacion-reporte.md
+# Archivos que escriben los ejemplos.
+intento*.json
+altas.txt
+relaciones-laborales.txt
+cpe-*.pdf
+lpg-*.pdf

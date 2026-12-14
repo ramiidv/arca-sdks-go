@@ -13,6 +13,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"time"
 
 	"github.com/ramiidv/arca-sdks-go/agro"
@@ -114,7 +115,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile("lpg-"+coe+".pdf", pdf, 0o600)
+	return os.WriteFile(filepath.Base("lpg-"+coe+".pdf"), pdf, 0o600)
 }
 
 // autorizar autoriza una liquidación y devuelve su COE. Si el resultado es

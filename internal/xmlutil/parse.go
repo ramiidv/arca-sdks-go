@@ -35,7 +35,8 @@ type ParseOptions struct {
 //
 // Devuelve un [*common.ResponseError] si data tiene una declaración
 // <!DOCTYPE, sin parsear nada, y un error de sintaxis si hay una etiqueta,
-// un comentario, una sección CDATA o una instrucción sin cerrar.
+// un comentario, una sección CDATA o una instrucción sin cerrar, o demasiados
+// elementos anidados.
 func Parse(data string, opts ParseOptions) (*Element, error) {
 	if HasDoctype(data) {
 		return nil, &common.ResponseError{Message: "XML con declaración <!DOCTYPE: no se procesa"}
@@ -46,6 +47,11 @@ func Parse(data string, opts ParseOptions) (*Element, error) {
 	}
 	return p.root, nil
 }
+
+// maxNestedTags es el límite de elementos anidados de fast-xml-parser. Las
+// funciones que recorren el árbol son recursivas: sin un límite, una respuesta
+// armada para eso agotaría la pila, y en Go eso termina el proceso.
+const maxNestedTags = 100
 
 // SyntaxError es un error de sintaxis del XML.
 type SyntaxError struct{ Msg string }
@@ -109,7 +115,7 @@ func (p *parser) parse() error {
 			name, attrExp, present := splitTag(exp, false)
 			attrs := p.attributes(attrExp)
 			if name == "?xml" {
-				if v, ok := attrValue(attrs, "version"); ok && js.Number(v) == 1.1 {
+				if v, ok := (&Element{Attrs: attrs}).Attr("version"); ok && js.Number(v) == 1.1 {
 					p.xml11 = true
 				}
 			}
@@ -164,6 +170,10 @@ func (p *parser) parse() error {
 			}
 			p.cur.Children = append(p.cur.Children, el)
 			if !selfClosing {
+				// Como en fast-xml-parser, el límite no cuenta el elemento raíz.
+				if len(p.stack) > maxNestedTags {
+					return &SyntaxError{"demasiados elementos anidados"}
+				}
 				p.stack = append(p.stack, p.cur)
 				p.cur = el
 			}
@@ -240,6 +250,7 @@ var attrRE = regexp.MustCompile(`([^\s=]+)\s*(=\s*(?:"([^"]*)"|'([^']*)'))?`)
 // prefijos y descarta las declaraciones xmlns.
 func (p *parser) attributes(exp string) []Attr {
 	var out []Attr
+	index := map[string]int{}
 	for _, m := range attrRE.FindAllStringSubmatchIndex(exp, -1) {
 		name := p.attrName(exp[m[2]:m[3]])
 		if name == "" || m[4] < 0 {
@@ -252,10 +263,11 @@ func (p *parser) attributes(exp string) []Attr {
 			v = exp[m[8]:m[9]]
 		}
 		v = decodeEntities(js.Trim(v), p.xml11)
-		if i := attrIndex(out, name); i >= 0 {
+		if i, ok := index[name]; ok {
 			out[i].Value = v
 			continue
 		}
+		index[name] = len(out)
 		out = append(out, Attr{Name: name, Value: v})
 	}
 	return out
@@ -275,22 +287,6 @@ func (p *parser) attrName(name string) string {
 		return parts[1]
 	}
 	return name
-}
-
-func attrIndex(attrs []Attr, name string) int {
-	for i, a := range attrs {
-		if a.Name == name {
-			return i
-		}
-	}
-	return -1
-}
-
-func attrValue(attrs []Attr, name string) (string, bool) {
-	if i := attrIndex(attrs, name); i >= 0 {
-		return attrs[i].Value, true
-	}
-	return "", false
 }
 
 // IsSyntaxError dice si err es un error de sintaxis de [Parse].

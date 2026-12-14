@@ -34,6 +34,8 @@ func TestRechaza(t *testing.T) {
 		"http://wsaa.afip.gov.ar/ws",
 		"http://localhost.evil.test/ws",
 		"http://127.0.0.1.evil.test/ws",
+		"http://127.999.1.1/ws",
+		"http://127.0.0.01/ws",
 		"ftp://example.test/ws",
 		"file:///etc/passwd",
 		"no es una url",

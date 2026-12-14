@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_call: # lo usa release.yml
 
 permissions: {}
 
@@ -139,7 +140,8 @@ jobs:
             tools/go.sum
       - name: apidiff contra el último tag
         run: |
-          base=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+          # HEAD^: al publicar, HEAD ya tiene el tag de la versión nueva.
+          base=$(git describe --tags --abbrev=0 --match 'v*' HEAD^ 2>/dev/null || true)
           if [ -z "$base" ]; then
             echo "Sin tags: no hay contra qué comparar." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0

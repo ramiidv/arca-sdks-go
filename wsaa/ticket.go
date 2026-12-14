@@ -19,8 +19,10 @@ const isoLayout = "2006-01-02T15:04:05.000Z"
 // Ticket es un Ticket de Acceso (TA) de WSAA.
 //
 // Se serializa a JSON con el mismo formato que el SDK de TypeScript (fechas
-// ISO-8601 en UTC), así un ticket guardado por uno lo lee el otro. Al
-// imprimirlo con fmt o slog, el token y el sign no aparecen.
+// ISO-8601 en UTC), así un ticket guardado por uno lo lee el otro.
+//
+// Al imprimirlo con fmt o slog, el token y el sign no aparecen. Sí aparecen en
+// su JSON, y con fmt si está en un campo no exportado de otro struct.
 type Ticket struct {
 	Token string
 	Sign  string

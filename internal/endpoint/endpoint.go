@@ -4,19 +4,20 @@ package endpoint
 
 import (
 	"fmt"
+	"net/netip"
 	"net/url"
-	"regexp"
 	"strings"
 
 	"github.com/ramiidv/arca-sdks-go/common"
 )
 
-var loopbackIPv4 = regexp.MustCompile(`^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$`)
-
 // esLoopback dice si host (sin puerto) es localhost, 127.0.0.0/8 o ::1.
 func esLoopback(host string) bool {
-	h := strings.ToLower(host)
-	return h == "localhost" || h == "::1" || h == "[::1]" || loopbackIPv4.MatchString(h)
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip, err := netip.ParseAddr(host)
+	return err == nil && !ip.Is4In6() && ip.IsLoopback()
 }
 
 // Validate valida la URL de un web service antes de mandarle credenciales
