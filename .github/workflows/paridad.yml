@@ -1,0 +1,99 @@
+name: Paridad con TS
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 11 * * 1" # lunes, 08:17 de Argentina
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: paridad-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Cada cambio se compara con el commit de testdata/REF.
+  ref:
+    name: paridad con REF
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: go
+      - name: Commit de referencia
+        id: ref
+        run: |
+          ref=$(cat go/testdata/REF)
+          if ! [[ "$ref" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "testdata/REF no es un commit"; exit 1
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ramiidv/arca-sdks
+          ref: ${{ steps.ref.outputs.ref }}
+          persist-credentials: false
+          path: ts
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.x"
+          check-latest: true
+          cache-dependency-path: go/go.mod
+      - run: go run ./internal/paridad -ts ../ts
+        working-directory: go
+
+  # Una vez por semana se compara con main de TS. Si hay diferencias, abre un
+  # issue o comenta el que ya está abierto; no bloquea nada.
+  semanal:
+    name: paridad con main de TS
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write # abrir o comentar el issue con las diferencias
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: go
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ramiidv/arca-sdks
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+          path: ts
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.x"
+          check-latest: true
+          cache-dependency-path: go/go.mod
+      - name: Comparar
+        id: comparar
+        run: bash go/.github/scripts/paridad-semanal.sh go ts "$RUNNER_TEMP/informe.md"
+      - name: Abrir o comentar el issue
+        if: steps.comparar.outputs.diferencias == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ steps.comparar.outputs.commit }}
+        run: |
+          titulo="Paridad con TS: hay cambios en main de arca-sdks"
+          numero=$(gh issue list --state open --limit 200 --json number,title \
+            | jq -r --arg t "$titulo" '[.[] | select(.title == $t)][0].number // empty')
+          if [ -z "$numero" ]; then
+            gh issue create --title "$titulo" --body-file "$RUNNER_TEMP/informe.md"
+          elif gh issue view "$numero" --json body,comments | grep -qF "$COMMIT"; then
+            echo "El issue #$numero ya informa el commit $COMMIT."
+          else
+            gh issue comment "$numero" --body-file "$RUNNER_TEMP/informe.md"
+          fi

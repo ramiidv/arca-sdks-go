@@ -1,0 +1,26 @@
+version: "2"
+
+run:
+  # Los tests de homologación usan el tag integration: también se revisan.
+  build-tags: [integration]
+
+linters:
+  # standard: errcheck, govet, ineffassign, staticcheck y unused.
+  default: standard
+  enable:
+    - bodyclose
+    - contextcheck
+    - errorlint
+    - gocritic
+    - gosec
+    - nilerr
+    - noctx
+    - revive
+    - unconvert
+    - unparam
+    - usestdlibvars
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

@@ -14,8 +14,16 @@ certs/
 *.csr
 *.p12
 *.pfx
+# Excepción: claves y certificados de prueba de wsaa (generados para los tests).
+!wsaa/testdata/*.pem
 
 # Salidas locales.
 coverage.out
 *.test
 homologacion-reporte.md
+# Archivos que escriben los ejemplos.
+intento*.json
+altas.txt
+relaciones-laborales.txt
+cpe-*.pdf
+lpg-*.pdf

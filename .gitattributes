@@ -1,0 +1,2 @@
+# Se comparan byte a byte con los de TS: git no convierte los fines de línea.
+testdata/wsdl/** -text

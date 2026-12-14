@@ -1,0 +1,406 @@
+{
+  "servicios": [
+    {
+      "nombre": "wsaa",
+      "paqueteTS": "packages/common",
+      "paqueteGo": "wsaa",
+      "wsdl": [
+        {
+          "archivo": "wsaa.wsdl",
+          "clientes": ["src/wsaa.ts"],
+          "implementadas": ["loginCms"]
+        }
+      ]
+    },
+    {
+      "nombre": "wsfev1",
+      "paqueteTS": "packages/facturacion",
+      "paqueteGo": "facturacion",
+      "wsdl": [
+        {
+          "archivo": "wsfev1.wsdl",
+          "clientes": ["src/wsfe.ts"],
+          "implementadas": [
+            "FECAESolicitar",
+            "FECompUltimoAutorizado",
+            "FECompConsultar",
+            "FEDummy",
+            "FEParamGetTiposCbte",
+            "FEParamGetTiposConcepto",
+            "FEParamGetTiposDoc",
+            "FEParamGetCondicionIvaReceptor",
+            "FEParamGetTiposIva",
+            "FEParamGetTiposMonedas",
+            "FEParamGetTiposTributos",
+            "FEParamGetTiposOpcional",
+            "FEParamGetPtosVenta",
+            "FEParamGetActividades",
+            "FEParamGetTiposPaises",
+            "FEParamGetCotizacion",
+            "FECompTotXRequest",
+            "FECAEASolicitar",
+            "FECAEAConsultar",
+            "FECAEARegInformativo",
+            "FECAEASinMovimientoInformar",
+            "FECAEASinMovimientoConsultar"
+          ]
+        }
+      ]
+    },
+    {
+      "nombre": "wsfexv1",
+      "paqueteTS": "packages/facturacion",
+      "paqueteGo": "facturacion",
+      "wsdl": [
+        {
+          "archivo": "wsfexv1.wsdl",
+          "clientes": ["src/wsfex.ts"],
+          "implementadas": [
+            "FEXAuthorize",
+            "FEXGetCMP",
+            "FEXGetLast_CMP",
+            "FEXGetLast_ID",
+            "FEXCheck_Permiso",
+            "FEXDummy",
+            "FEXGetPARAM_Cbte_Tipo",
+            "FEXGetPARAM_Tipo_Expo",
+            "FEXGetPARAM_Incoterms",
+            "FEXGetPARAM_Idiomas",
+            "FEXGetPARAM_UMed",
+            "FEXGetPARAM_DST_pais",
+            "FEXGetPARAM_DST_CUIT",
+            "FEXGetPARAM_MON",
+            "FEXGetPARAM_MON_CON_COTIZACION",
+            "FEXGetPARAM_Ctz",
+            "FEXGetPARAM_PtoVenta",
+            "FEXGetPARAM_Opcionales",
+            "FEXGetPARAM_Actividades"
+          ]
+        }
+      ]
+    },
+    {
+      "nombre": "padron",
+      "paqueteTS": "packages/padron",
+      "paqueteGo": "padron",
+      "wsdl": [
+        {
+          "archivo": "a5.wsdl",
+          "clientes": ["src/padron-a5.ts", "src/base-client.ts"],
+          "implementadas": ["dummy", "getPersona_v2", "getPersonaList_v2"],
+          "excluidas": {
+            "getPersona": "Versión anterior, que los manuales reemplazan por getPersona_v2.",
+            "getPersonaList": "Versión anterior, que los manuales reemplazan por getPersonaList_v2."
+          }
+        },
+        {
+          "archivo": "a4.wsdl",
+          "clientes": ["src/padron-a4.ts", "src/base-client.ts"],
+          "implementadas": ["dummy", "getPersona"]
+        },
+        {
+          "archivo": "a10.wsdl",
+          "clientes": ["src/padron-a10.ts", "src/base-client.ts"],
+          "implementadas": ["dummy", "getPersona"]
+        },
+        {
+          "archivo": "a13.wsdl",
+          "clientes": ["src/padron-a13.ts", "src/base-client.ts"],
+          "implementadas": [
+            "dummy",
+            "getPersona",
+            "getPersonaV2",
+            "getIdPersonaListByDocumento"
+          ]
+        },
+        {
+          "archivo": "a100.wsdl",
+          "clientes": ["src/padron-a100.ts", "src/base-client.ts"],
+          "implementadas": ["dummy", "getParameterCollectionByName"]
+        }
+      ]
+    },
+    {
+      "nombre": "wscdc",
+      "paqueteTS": "packages/cdc",
+      "paqueteGo": "cdc",
+      "wsdl": [
+        {
+          "archivo": "wscdc.wsdl",
+          "clientes": ["src/cdc-client.ts"],
+          "implementadas": [
+            "ComprobanteConstatar",
+            "ComprobanteDummy",
+            "ComprobantesModalidadConsultar",
+            "ComprobantesTipoConsultar",
+            "DocumentosTipoConsultar",
+            "OpcionalesTipoConsultar"
+          ]
+        }
+      ]
+    },
+    {
+      "nombre": "wsfecred",
+      "paqueteTS": "packages/fecred",
+      "paqueteGo": "fecred",
+      "wsdl": [
+        {
+          "archivo": "wsfecred.wsdl",
+          "clientes": ["src/fecred-client.ts"],
+          "implementadas": [
+            "aceptarFECred",
+            "consultarComprobantes",
+            "consultarCtaCte",
+            "consultarCtasCtes",
+            "consultarCuentasEnAgtDptoCltv",
+            "consultarFacturasAgtDptoCltv",
+            "consultarHistorialEstadosComprobante",
+            "consultarHistorialEstadosCtaCte",
+            "consultarMontoObligadoRecepcion",
+            "consultarTiposAjustesOperacion",
+            "consultarTiposFormasCancelacion",
+            "consultarTiposMotivosRechazo",
+            "consultarTiposRetenciones",
+            "dummy",
+            "informarCancelacionTotalFECred",
+            "informarFacturaAgtDptoCltv",
+            "modificarOpcionTransferencia",
+            "obtenerRemitos",
+            "rechazarFECred",
+            "rechazarNotaDC"
+          ],
+          "excluidas": {
+            "consultarObligadoRecepcion": "Discontinuada por el manual (2.4.13): su información es incompleta. La reemplaza consultarMontoObligadoRecepcion."
+          }
+        }
+      ]
+    },
+    {
+      "nombre": "sire",
+      "paqueteTS": "packages/sire",
+      "paqueteGo": "sire",
+      "wsdl": [
+        {
+          "archivo": "sire-c2005.wsdl",
+          "clientes": ["src/sire-client.ts"],
+          "implementadas": [
+            "anular",
+            "consultarCertificadoPorComprobante",
+            "consultarCertificadoPorNumero",
+            "dummy",
+            "emitir"
+          ]
+        }
+      ],
+      "esquemas": ["sire-c2005.C2005_schema.xsd"]
+    },
+    {
+      "nombre": "wscpe",
+      "paqueteTS": "packages/agro",
+      "paqueteGo": "agro",
+      "wsdl": [
+        {
+          "archivo": "wscpe.wsdl",
+          "clientes": ["src/cpe-client.ts"],
+          "implementadas": [
+            "aceptarEmisionDG",
+            "aceptarEmisionDestinoDG",
+            "anularCPE",
+            "anularCPEEmisionDestinoDG",
+            "autorizarCPEAutomotor",
+            "autorizarCPEAutomotorDG",
+            "autorizarCPEEmisionDestinoDG",
+            "autorizarCPEFerroviaria",
+            "autorizarCPEFerroviariaDG",
+            "cerrarContingenciaCPE",
+            "cerrarContingenciaCPEEmisionDestinoDG",
+            "confirmacionDefinitivaCPEAutomotor",
+            "confirmacionDefinitivaCPEAutomotorDG",
+            "confirmacionDefinitivaCPEDuctosDG",
+            "confirmacionDefinitivaCPEFerroviaria",
+            "confirmacionDefinitivaCPEFerroviariaDG",
+            "confirmarArriboCPE",
+            "consultaCPEFerroviariaPorNroOperativo",
+            "consultarCPEAutomotor",
+            "consultarCPEAutomotorDG",
+            "consultarCPEDGPendienteActivacion",
+            "consultarCPEDuctos",
+            "consultarCPEEmisionDestinoDG",
+            "consultarCPEEmitidasDestinoDGPendientesActivacion",
+            "consultarCPEFerroviaria",
+            "consultarCPEFerroviariaDG",
+            "consultarCPEPPendientesDeResolucion",
+            "consultarCPEPorDestino",
+            "consultarCategoriasSemillas",
+            "consultarDerivadosGranarios",
+            "consultarDomiciliosPorCUIT",
+            "consultarLocalidadesPorProvincia",
+            "consultarLocalidadesProductor",
+            "consultarPlantas",
+            "consultarPlantasDG",
+            "consultarProvincias",
+            "consultarRenspa",
+            "consultarTiposEmbalaje",
+            "consultarTiposGrano",
+            "consultarUltNroOrden",
+            "consultarUnidadesMedida",
+            "consultarVariedadesSemillas",
+            "descargadoDestinoCPE",
+            "descargadoDestinoCPEEmisionDestinoDG",
+            "desvioCPEAutomotor",
+            "desvioCPEAutomotorDG",
+            "desvioCPEFerroviaria",
+            "desvioCPEFerroviariaDG",
+            "dummy",
+            "editarCPEAutomotor",
+            "editarCPEConfirmadaAutomotor",
+            "editarCPEConfirmadaDuctos",
+            "editarCPEConfirmadaFerroviaria",
+            "editarCPEDGAutomotor",
+            "editarCPEDGConfirmadaAutomotor",
+            "editarCPEDGConfirmadaFerroviaria",
+            "editarCPEDGDuctos",
+            "editarCPEDGFerroviaria",
+            "editarCPEFerroviaria",
+            "informarContingencia",
+            "informarContingenciaEmisionDestinoDG",
+            "nuevoDestinoDestinatarioCPEAutomotor",
+            "nuevoDestinoDestinatarioCPEAutomotorDG",
+            "nuevoDestinoDestinatarioCPEEmisionDestinoDG",
+            "nuevoDestinoDestinatarioCPEFerroviaria",
+            "nuevoDestinoDestinatarioCPEFerroviariaDG",
+            "rechazarEmisionDG",
+            "rechazarEmisionDestinoDG",
+            "rechazoCPE",
+            "regresoOrigenCPEAutomotor",
+            "regresoOrigenCPEAutomotorDG",
+            "regresoOrigenCPEEmisionDestinoDG",
+            "regresoOrigenCPEFerroviaria",
+            "regresoOrigenCPEFerroviariaDG"
+          ],
+          "excluidas": {
+            "autorizarCPEDuctosDG": "Discontinuada por el manual (2.1.0, 13/02/2026), aunque sigue en el WSDL."
+          }
+        }
+      ]
+    },
+    {
+      "nombre": "wslpg",
+      "paqueteTS": "packages/agro",
+      "paqueteGo": "agro",
+      "wsdl": [
+        {
+          "archivo": "wslpg.wsdl",
+          "clientes": ["src/lpg-client.ts"],
+          "implementadas": [
+            "ajustePorContratoConsultar",
+            "ajusteXCoeConsultar",
+            "ajusteXNroOrdenConsultar",
+            "asociarLiquidacionAContrato",
+            "campaniasConsultar",
+            "cgAutorizar",
+            "cgBuscarCertConSaldoDisponible",
+            "cgBuscarCtg",
+            "cgConfirmarAnulacion",
+            "cgConsultarUltimoNroOrden",
+            "cgConsultarXCoe",
+            "cgConsultarXNroOrden",
+            "cgInformarCalidad",
+            "cgSolicitarAnulacion",
+            "codigoGradoEntregadoXTipoGranoConsultar",
+            "codigoGradoReferenciaConsultar",
+            "dummy",
+            "liquidacionAjustarContrato",
+            "liquidacionAjustarUnificado",
+            "liquidacionAutorizar",
+            "liquidacionPorContratoConsultar",
+            "liquidacionUltimoNroOrdenConsultar",
+            "liquidacionXCoeConsultar",
+            "liquidacionXNroOrdenConsultar",
+            "localidadXProvinciaConsultar",
+            "lpgAnularContraDocumento",
+            "lpgAutorizarAnticipo",
+            "lpgCancelarAnticipo",
+            "lsgAjustarXCoe",
+            "lsgAjustarXContrato",
+            "lsgAnularContraDocumento",
+            "lsgAsociarAContrato",
+            "lsgAutorizar",
+            "lsgConsultarUltimoNroOrden",
+            "lsgConsultarXCoe",
+            "lsgConsultarXContrato",
+            "lsgConsultarXNroOrden",
+            "provinciasConsultar",
+            "puertoConsultar",
+            "tipoActividadConsultar",
+            "tipoActividadRepresentadoConsultar",
+            "tipoCertificadoDepositoConsultar",
+            "tipoDeduccionConsultar",
+            "tipoGranoConsultar",
+            "tipoOperacionXActividadConsultar",
+            "tipoRetencionConsultar"
+          ],
+          "excluidas": {
+            "liquidacionAnular": "Discontinuada por el manual (v1.21). La reemplaza lpgAnularContraDocumento.",
+            "lsgAnular": "Discontinuada por el manual (v1.22). La reemplaza lsgAnularContraDocumento."
+          }
+        }
+      ]
+    },
+    {
+      "nombre": "wsmtxca",
+      "paqueteTS": "packages/mtxca",
+      "paqueteGo": "mtxca",
+      "wsdl": [
+        {
+          "archivo": "wsmtxca.wsdl",
+          "clientes": ["src/mtxca-client.ts"],
+          "implementadas": [
+            "autorizarAjusteIVA",
+            "autorizarComprobante",
+            "consultarActividadesVigentes",
+            "consultarAlicuotasIVA",
+            "consultarCAEA",
+            "consultarCAEAEntreFechas",
+            "consultarComprobante",
+            "consultarCondicionesIVA",
+            "consultarCondicionesIVAReceptor",
+            "consultarCotizacionMoneda",
+            "consultarMonedas",
+            "consultarPtosVtaCAEANoInformados",
+            "consultarPuntosVenta",
+            "consultarPuntosVentaCAE",
+            "consultarPuntosVentaCAEA",
+            "consultarTiposComprobante",
+            "consultarTiposDatosAdicionales",
+            "consultarTiposDocumento",
+            "consultarTiposTributo",
+            "consultarUltimoComprobanteAutorizado",
+            "consultarUnidadesMedida",
+            "dummy",
+            "informarAjusteIVACAEA",
+            "informarCAEANoUtilizado",
+            "informarCAEANoUtilizadoPtoVta",
+            "informarComprobanteCAEA",
+            "solicitarCAEA"
+          ]
+        }
+      ]
+    }
+  ],
+  "pendientes": [],
+  "exclusiones": [
+    {
+      "funcion": "legacyTls (LegacyTlsMode y el evento request:legacy-tls)",
+      "motivo": "Todos los hosts de ARCA negocian ECDHE con Go, y crypto/tls no implementa DHE."
+    },
+    {
+      "funcion": "signal global de la configuración",
+      "motivo": "Cada llamada recibe un context.Context."
+    },
+    {
+      "funcion": "on y off",
+      "motivo": "Los eventos se reciben con Config.Hooks."
+    }
+  ]
+}

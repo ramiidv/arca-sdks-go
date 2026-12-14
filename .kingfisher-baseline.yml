@@ -1,0 +1,68 @@
+# Hallazgos de kingfisher aceptados: las claves de prueba de wsaa/testdata,
+# generadas solo para los tests (no sirven en ARCA). Se aceptan por huella:
+# cualquier otra clave, también en esa carpeta, hace fallar el escaneo.
+version: 2
+fingerprint_algorithm: kingfisher-v1
+repositories:
+- id: git://github.com/ramiidv/arca-sdks-go
+  findings:
+  - path: wsaa/testdata/arca-key.pem
+    fingerprint: '12564129643004945698'
+    rule_id: betterleaks.private-key
+    line: 1
+    first_seen_at: 2026-12-13T06:51:21Z
+    last_updated_at: 2026-12-13T06:51:21Z
+  - path: wsaa/testdata/key-enc-3des.pem
+    fingerprint: '15821576358547253967'
+    rule_id: betterleaks.private-key
+    line: 1
+    first_seen_at: 2026-12-13T06:51:21Z
+    last_updated_at: 2026-12-13T06:51:21Z
+  - path: wsaa/testdata/key-enc-aes128.pem
+    fingerprint: '10494557915800169496'
+    rule_id: betterleaks.private-key
+    line: 1
+    first_seen_at: 2026-12-13T06:51:21Z
+    last_updated_at: 2026-12-13T06:51:21Z
+  - path: wsaa/testdata/key-enc-legacy-3des.pem
+    fingerprint: '9615610691300811260'
+    rule_id: betterleaks.private-key
+    line: 1
+    first_seen_at: 2026-12-13T06:51:21Z
+    last_updated_at: 2026-12-13T06:51:21Z
+  - path: wsaa/testdata/key-enc-legacy.pem
+    fingerprint: '3658698977556502504'
+    rule_id: betterleaks.private-key
+    line: 1
+    first_seen_at: 2026-12-13T06:51:21Z
+    last_updated_at: 2026-12-13T06:51:21Z
+  - path: wsaa/testdata/key-enc-openssl-aes256.pem
+    fingerprint: '7971788539029065567'
+    rule_id: betterleaks.private-key
+    line: 1
+    first_seen_at: 2026-12-13T06:51:21Z
+    last_updated_at: 2026-12-13T06:51:21Z
+  - path: wsaa/testdata/key-enc-openssl-des3.pem
+    fingerprint: '1001801338000177529'
+    rule_id: betterleaks.private-key
+    line: 1
+    first_seen_at: 2026-12-13T06:51:21Z
+    last_updated_at: 2026-12-13T06:51:21Z
+  - path: wsaa/testdata/key-pkcs8.pem
+    fingerprint: '8468618146391560054'
+    rule_id: betterleaks.private-key
+    line: 1
+    first_seen_at: 2026-12-13T06:51:21Z
+    last_updated_at: 2026-12-13T06:51:21Z
+  - path: wsaa/testdata/key.pem
+    fingerprint: '17565555471514846881'
+    rule_id: betterleaks.private-key
+    line: 1
+    first_seen_at: 2026-12-13T06:51:21Z
+    last_updated_at: 2026-12-13T06:51:21Z
+  - path: wsaa/testdata/otra-key.pem
+    fingerprint: '15170814957547929315'
+    rule_id: betterleaks.private-key
+    line: 1
+    first_seen_at: 2026-12-13T06:51:21Z
+    last_updated_at: 2026-12-13T06:51:21Z
