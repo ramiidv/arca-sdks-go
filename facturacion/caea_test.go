@@ -2,6 +2,7 @@ package facturacion_test
 
 import (
 	"errors"
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -115,6 +116,43 @@ func TestFacturarCAEA(t *testing.T) {
 		if e := como[*facturacion.ResultadoIncierto](t, facturar(r)); e.Operacion != opCAEA || e.Intento.CbteNro != 5 {
 			t.Errorf("incierto: %+v", e)
 		}
+	}
+}
+
+// Un comprobante de contingencia ya existe: hay que poder informarlo aunque el
+// total alcance el tope de identificación del consumidor final.
+func TestCAEANoControlaElTope(t *testing.T) {
+	generado := time.Date(2026, 12, 11, 1, 30, 5, 0, time.UTC)
+	cbte := facturacion.Comprobante{PtoVta: 1, CbteTipo: facturacion.FacturaB, CbteNro: 5,
+		Items: []facturacion.Item{{Total: common.MontoIdentificacionConsumidorFinal, IVA: facturacion.Iva21}}}
+	c, tr := cliente(t, respuestas{opCAEA: {detalleResp(opCAEA, 6, 5, "A", ""), detalleResp(opCAEA, 6, 5, "A", "")}})
+	if _, err := c.FacturarCAEA(t.Context(), codCAEA, cbte, generado); err != nil {
+		t.Errorf("FacturarCAEA: %v", err)
+	}
+
+	// Con CAE se sigue controlando, sin usar la red.
+	if _, err := c.Facturar(t.Context(), cbte); !errors.Is(err, common.ErrValidation) {
+		t.Errorf("Facturar: %v", err)
+	}
+	if _, err := c.Armar(cbte); !errors.Is(err, common.ErrValidation) {
+		t.Errorf("Armar: %v", err)
+	}
+
+	sinTope, _ := cliente(t, nil, func(cfg *facturacion.Config) { cfg.MontoIdentificacionConsumidorFinal = math.Inf(1) })
+	a, err := sinTope.Armar(cbte)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.RegistrarCAEA(t.Context(), facturacion.SolicitudCAEA{PtoVta: 1, CbteTipo: facturacion.FacturaB, Detalles: []facturacion.DetalleCAEA{
+		{Detalle: a.Detalle, CAEA: codCAEA, CbteFchHsGen: "20261210223005"},
+	}}); err != nil {
+		t.Errorf("RegistrarCAEA: %v", err)
+	}
+	if _, err := c.SolicitarCAE(t.Context(), facturacion.SolicitudCAE{PtoVta: 1, CbteTipo: facturacion.FacturaB, Detalles: []facturacion.Detalle{a.Detalle}}); !errors.Is(err, common.ErrValidation) {
+		t.Errorf("SolicitarCAE: %v", err)
+	}
+	if n := len(tr.Calls()); n != 2 {
+		t.Errorf("%d pedidos", n)
 	}
 }
 

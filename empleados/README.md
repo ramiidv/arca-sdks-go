@@ -77,7 +77,7 @@ Cada registro se valida al agregarlo. Si hay un error, no se agrega. El valor ce
 `Diseno()` devuelve esta tabla.
 
 - **Códigos.** Son strings de dígitos y se completan con ceros a la izquierda. Se consultan en Simplificación Registral, en "Ver tablas informativas de códigos". ARCA no los publica en otro lado, así que el SDK controla solo que entren en su campo.
-- **Retribución.** Informala en pesos, con 2 decimales como máximo. Si tu cálculo da más, redondealo antes: en un importe grande, los decimales de más se redondean al centavo sin dar error.
+- **Retribución.** Informala en pesos, con 2 decimales como máximo. Con más decimales es un error: si tu cálculo los da, redondealo antes.
 - **Fechas.** Son `common.Fecha`: se crean con `common.NewFecha`, `common.ParseFecha` o `common.FechaDe`, que convierte un `time.Time` a la fecha de Argentina.
 
 ### Campos obligatorios

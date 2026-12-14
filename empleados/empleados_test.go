@@ -127,6 +127,14 @@ func TestNumericosEnBlanco(t *testing.T) {
 	}
 }
 
+// suma acumula el error de punto flotante, que una expresión constante no tiene.
+func suma(v ...float64) (total float64) {
+	for _, n := range v {
+		total += n
+	}
+	return total
+}
+
 // TestCampos prueba cada campo en los límites de su ancho. Si want está vacío,
 // error es parte del mensaje.
 func TestCampos(t *testing.T) {
@@ -169,8 +177,13 @@ func TestCampos(t *testing.T) {
 		{campo: "retribucion", r: Registro{Retribucion: new(-1.0)}, error: "no negativo (se recibió -1)"},
 		{campo: "retribucion", r: Registro{Retribucion: new(math.NaN())}, error: "finito"},
 		{campo: "retribucion", r: Registro{Retribucion: new(math.Inf(1))}, error: "finito"},
-		// Como en arca-sdks, en un importe grande los decimales de más se redondean.
-		{campo: "retribucion", r: Registro{Retribucion: new(850000.555)}, want: "000000085000056"},
+		{campo: "retribucion", r: Registro{Retribucion: new(5000.005)}, error: "máximo 2 decimales (se recibió 5000.005)"},
+		{campo: "retribucion", r: Registro{Retribucion: new(850000.555)}, error: "máximo 2 decimales"},
+		{campo: "retribucion", r: Registro{Retribucion: new(25000000.001)}, error: "máximo 2 decimales"},
+		{campo: "retribucion", r: Registro{Retribucion: new(9999999999.995)}, error: "máximo 2 decimales"},
+		// El error de una cuenta con float64 no son decimales de más.
+		{campo: "retribucion", r: Registro{Retribucion: new(suma(850000.1, 0.2, 0.1))}, want: "000000085000040"},
+		{campo: "retribucion", r: Registro{Retribucion: new(math.Nextafter(25000000.07, 0))}, want: "000002500000007"},
 
 		{campo: campoFechaFin, r: Registro{FechaFin: common.FechaDe(time.Date(2026, 11, 2, 1, 0, 0, 0, time.UTC))}, want: "2026/11/01"},
 		{campo: campoFechaFin, r: Registro{FechaFin: fecha(t, "0001-01-01")}, want: "0001/01/01"},
