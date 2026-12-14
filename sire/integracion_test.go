@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ramiidv/arca-sdks-go/common"
 	"github.com/ramiidv/arca-sdks-go/internal/homologacion"
 	"github.com/ramiidv/arca-sdks-go/sire"
 )
@@ -32,7 +33,10 @@ func TestHomologacion(t *testing.T) {
 	u.Requiere(t, "sire-ws")
 
 	t.Run("Consultar un certificado inexistente", func(t *testing.T) {
-		if _, err := c.Consultar(t.Context(), strings.Repeat("9", 25)); !errors.Is(err, sire.ErrNoConsta) {
+		_, err := c.Consultar(t.Context(), strings.Repeat("9", 25))
+		// SIRE controla antes que la CUIT esté en su padrón de agentes.
+		sinAgente := errors.Is(err, common.ErrService) && strings.Contains(err.Error(), "No existe persona")
+		if !errors.Is(err, sire.ErrNoConsta) && !sinAgente {
 			t.Errorf("error %v", err)
 		}
 	})

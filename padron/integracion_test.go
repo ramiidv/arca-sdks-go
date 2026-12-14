@@ -3,6 +3,7 @@
 package padron_test
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/ramiidv/arca-sdks-go/arca"
@@ -11,7 +12,8 @@ import (
 )
 
 // TestHomologacion consulta los padrones del entorno de homologación de ARCA.
-// Ver [homologacion.Usuario] para las variables.
+// Ver [homologacion.Usuario] para las variables. La CUIT de un usuario de prueba
+// puede no existir en esos padrones: ahí se espera [padron.ErrInexistente].
 func TestHomologacion(t *testing.T) {
 	u := homologacion.Principal(t)
 	c, err := padron.New(padron.Config{Config: u.Config()})
@@ -30,10 +32,12 @@ func TestHomologacion(t *testing.T) {
 	t.Run("Constancia", func(t *testing.T) {
 		u.Requiere(t, "ws_sr_constancia_inscripcion")
 		p, err := c.Constancia(t.Context(), u.CUIT)
-		if err != nil {
+		switch {
+		case errors.Is(err, padron.ErrInexistente):
+			t.Log("la CUIT no existe en el padrón de homologación")
+		case err != nil:
 			t.Fatal(err)
-		}
-		if p.IDPersona == "" {
+		case p.IDPersona == "":
 			t.Error("la constancia no trae IDPersona")
 		}
 		l, err := c.Constancias(t.Context(), []string{u.CUIT, "123"})
@@ -46,7 +50,7 @@ func TestHomologacion(t *testing.T) {
 	})
 	t.Run("A13", func(t *testing.T) {
 		u.Requiere(t, "ws_sr_padron_a13")
-		if _, err := c.PersonaA13(t.Context(), u.CUIT); err != nil {
+		if _, err := c.PersonaA13(t.Context(), u.CUIT); err != nil && !errors.Is(err, padron.ErrInexistente) {
 			t.Error(err)
 		}
 	})
