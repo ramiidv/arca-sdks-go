@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -12,6 +13,9 @@ import (
 	"github.com/ramiidv/arca-sdks-go/internal/js"
 	"github.com/ramiidv/arca-sdks-go/internal/xmlutil"
 )
+
+// zonaRE es un xsd:date con la zona horaria, que es opcional.
+var zonaRE = regexp.MustCompile(`^(\d{4}-\d{2}-\d{2})(?:Z|[+-]\d{2}:\d{2})$`)
 
 // DecodeOptions configura [Decode].
 type DecodeOptions struct {
@@ -252,7 +256,7 @@ func (d *decoder) scalar(el *xmlutil.Element, f *field, path string, out reflect
 		if f.typ.Kind() == reflect.String || text == "" {
 			return str()
 		}
-		fecha, err := common.ParseFecha(text)
+		fecha, err := common.ParseFecha(zonaRE.ReplaceAllString(text, "$1"))
 		if err != nil {
 			return undefined, d.fail("%s no es una fecha (%s)", path, text)
 		}

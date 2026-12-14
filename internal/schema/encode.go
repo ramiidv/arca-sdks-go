@@ -351,7 +351,11 @@ func (e *encoder) scalar(v reflect.Value, f *field, path string) string {
 			if t.IsZero() {
 				return fail("fecha/hora inválida")
 			}
-			return common.FormatDateTimeAR(t, f.millis)
+			s := common.FormatDateTimeAR(t, f.millis)
+			if f.sinZona {
+				s = strings.TrimSuffix(s, "-03:00")
+			}
+			return s
 		case common.Fecha:
 			if t.IsZero() {
 				return fail(msgFecha)

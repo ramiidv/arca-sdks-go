@@ -75,6 +75,7 @@ type field struct {
 	minEx    bool
 	digits   int
 	millis   bool
+	sinZona  bool // fechaHora sin zona horaria
 
 	choice bool
 	sub    *spec // struct anidado
@@ -201,6 +202,8 @@ func buildField(sf reflect.StructField, index []int, seen map[reflect.Type]*spec
 			f.kind, explicit = kDate8, true
 		case "fechaHora":
 			f.kind, explicit = kDateTime, true
+		case "sinZona":
+			f.kind, explicit, f.sinZona = kDateTime, true, true
 		case "base64":
 			f.kind, explicit = kBase64, true
 		case "choice":

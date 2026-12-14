@@ -284,6 +284,12 @@ func TestEncodeFechaHora(t *testing.T) {
 	}
 	m.E = common.Fecha{}
 	wantErrors(t, m, "e: fecha inválida (Date, AAAAMMDD o AAAA-MM-DD)")
+	type L struct {
+		D time.Time `xml:"d" arca:"sinZona,opt"`
+	}
+	if got := encode(t, L{D: time.Date(2026, 1, 1, 2, 15, 30, 0, time.UTC)}); got != "d(2025-12-31T23:15:30)" {
+		t.Error(got)
+	}
 	// Sin zona horaria se envía tal cual.
 	for _, ok := range []string{"2026-11-01T10:00:00", "2028-02-29T10:00:00-03:00", "2026-11-01T24:00:00.000Z",
 		"2026-11-01T10:00:00.123456789+23:59"} {
@@ -839,7 +845,14 @@ func TestDecodeFechas(t *testing.T) {
 	if r.A.ISO() != "2026-11-01" || r.F.ISO() != "2026-10-31" || r.B != "20261101" || !r.C.Equal(r.D) || r.C.Hour() != 10 || !r.E.IsZero() {
 		t.Errorf("%+v", r)
 	}
+	// xsd:date admite una zona horaria, que no cambia el día.
+	for _, zona := range []string{"Z", "-03:00", "+00:00"} {
+		if r := mustDecode[R](t, "<r><a>2026-11-01"+zona+"</a></r>"); r.A.ISO() != "2026-11-01" {
+			t.Errorf("%s: %+v", zona, r)
+		}
+	}
 	wantDecodeError[R](t, "<r><a>2026-02-30</a></r>", "r.a no es una fecha (2026-02-30)")
+	wantDecodeError[R](t, "<r><a>2026-11-01T10:00:00Z</a></r>", "r.a no es una fecha (2026-11-01T10:00:00Z)")
 	wantDecodeError[R](t, "<r><c>ayer</c></r>", "r.c no es una fecha/hora (ayer)")
 }
 

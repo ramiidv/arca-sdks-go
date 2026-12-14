@@ -15,6 +15,7 @@
 //	    dec=N (decimal redondeado mitad al par) o double; common.Fecha
 //	    necesita fecha (AAAA-MM-DD), fecha8 (AAAAMMDD) o fechaHora (las 00:00
 //	    de Argentina).
+//	sinZona   una fechaHora que se envía sin zona horaria (la hora de Argentina).
 //	opt       en requests, el campo puede faltar (nil, o el valor cero).
 //	req       en respuestas, el elemento tiene que venir y no puede estar vacío.
 //	choice    el struct es un xsd:choice: en un request va exactamente una

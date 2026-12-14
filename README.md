@@ -11,6 +11,7 @@ Hace falta Go 1.26 o posterior.
 | Paquete | Servicio |
 | --- | --- |
 | [facturacion](facturacion/README.md) | Factura electrónica: WSFEv1 (con CAE y CAEA) y WSFEX (exportación) |
+| [mtxca](mtxca/README.md) | Factura electrónica con detalle de ítems: WSMTXCA, con CAE y CAEA |
 | [padron](padron/README.md) | Padrones: constancia de inscripción, A4, A10, A13 y A100 |
 | [cdc](cdc/README.md) | Constatación de comprobantes: WSCDC |
 | [fecred](fecred/README.md) | Factura de Crédito Electrónica MiPyME: WSFECRED |

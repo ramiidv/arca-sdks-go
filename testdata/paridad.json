@@ -346,9 +346,49 @@
           }
         }
       ]
+    },
+    {
+      "nombre": "wsmtxca",
+      "paqueteTS": "packages/mtxca",
+      "paqueteGo": "mtxca",
+      "wsdl": [
+        {
+          "archivo": "wsmtxca.wsdl",
+          "clientes": ["src/mtxca-client.ts"],
+          "implementadas": [
+            "autorizarAjusteIVA",
+            "autorizarComprobante",
+            "consultarActividadesVigentes",
+            "consultarAlicuotasIVA",
+            "consultarCAEA",
+            "consultarCAEAEntreFechas",
+            "consultarComprobante",
+            "consultarCondicionesIVA",
+            "consultarCondicionesIVAReceptor",
+            "consultarCotizacionMoneda",
+            "consultarMonedas",
+            "consultarPtosVtaCAEANoInformados",
+            "consultarPuntosVenta",
+            "consultarPuntosVentaCAE",
+            "consultarPuntosVentaCAEA",
+            "consultarTiposComprobante",
+            "consultarTiposDatosAdicionales",
+            "consultarTiposDocumento",
+            "consultarTiposTributo",
+            "consultarUltimoComprobanteAutorizado",
+            "consultarUnidadesMedida",
+            "dummy",
+            "informarAjusteIVACAEA",
+            "informarCAEANoUtilizado",
+            "informarCAEANoUtilizadoPtoVta",
+            "informarComprobanteCAEA",
+            "solicitarCAEA"
+          ]
+        }
+      ]
     }
   ],
-  "pendientes": ["packages/mtxca/wsdl/wsmtxca.wsdl"],
+  "pendientes": [],
   "exclusiones": [
     {
       "funcion": "legacyTls (LegacyTlsMode y el evento request:legacy-tls)",
