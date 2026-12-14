@@ -22,7 +22,7 @@ Primera versión. Tiene las mismas operaciones que [arca-sdks](https://github.co
 
 ### Diferencias con el SDK para TypeScript
 
-Lo que se envía a ARCA, lo que se valida y cómo se interpreta la respuesta es igual. Cambia la forma de la API.
+Lo que se envía a ARCA, lo que se valida y cómo se interpreta la respuesta es igual, salvo lo que se indica abajo. Cambia la forma de la API.
 
 #### En todos los paquetes
 
@@ -87,6 +87,7 @@ En exportación:
 #### fecred
 
 - `EsIncierto(err)` y `Reintentable(err)` reemplazan a las propiedades del error.
+- Si la respuesta a una operación trae errores y también un resultado que no es `R`, el error es un `*common.ResponseError` y `EsIncierto(err)` es `true`. En TypeScript es un `ArcaServiceError`.
 - `SaldoAceptado` es un puntero: es obligatorio aunque sea 0.
 - `RechazarFECred`, `InformarCancelacionTotalFECred`, `RechazarNotaDC`, `ModificarOpcionTransferencia` e `InformarFacturaAgtDptoCltv` reciben los datos como argumentos, no en un objeto.
 

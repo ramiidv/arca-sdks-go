@@ -130,7 +130,7 @@ Los motivos no se pueden repetir (3001). Una nota de débito o de crédito se re
 | No procesada | `*common.ServiceError` o `*common.AuthError` | No. Si `Reintentable(err)` es `true` (error 1103), se puede repetir más tarde |
 | Incierta | Un error con el que `EsIncierto(err)` es `true` | Hay que averiguarlo |
 
-Una operación queda incierta si se corta la conexión, vence el tiempo o la respuesta no se puede leer. Antes de repetirla, consultá el estado:
+Una operación queda incierta si se corta la conexión, vence el tiempo o la respuesta no se puede leer. También si ARCA responde con errores y, a la vez, con un resultado que no es un rechazo. Antes de repetirla, consultá el estado:
 
 ```go
 op, err := client.AceptarFECred(ctx, aceptacion)

@@ -62,6 +62,27 @@ func TestErroresDeARCA(t *testing.T) {
 	}
 }
 
+// Una operación aprobada que también trae errores pudo haberse registrado.
+func TestAprobadaConErroresEsIncierta(t *testing.T) {
+	for _, resultado := range []string{"A", "O", "X"} {
+		c, tr := cliente(t, respuesta(opAceptar, "<resultado>"+resultado+"</resultado>"+errores("1103", "reinténtelo más tarde")))
+		_, err := c.AceptarFECred(t.Context(), aceptacion())
+		if !fecred.EsIncierto(err) || fecred.Reintentable(err) || errors.Is(err, common.ErrService) || len(tr.Calls()) != 1 {
+			t.Errorf("%s: %v", resultado, err)
+		}
+		if err == nil || !strings.Contains(err.Error(), "resultado "+resultado) || !strings.Contains(err.Error(), "[1103]") {
+			t.Errorf("%s: mensaje %v", resultado, err)
+		}
+	}
+	// Sin resultado, ARCA no la procesó.
+	for _, inner := range []string{"", "<resultado></resultado>"} {
+		c, _ := cliente(t, respuesta(opAceptar, inner+errores("1103", "reinténtelo más tarde")))
+		if _, err := c.AceptarFECred(t.Context(), aceptacion()); fecred.EsIncierto(err) || !fecred.Reintentable(err) {
+			t.Errorf("%q: %v", inner, err)
+		}
+	}
+}
+
 func TestReintentable(t *testing.T) {
 	for inner, want := range map[string]bool{errores("1103", "reinténtelo más tarde"): true, errores("1104", "otro"): false} {
 		c, _ := cliente(t, respuesta("consultarTiposRetenciones", inner))
